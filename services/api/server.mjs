@@ -26,7 +26,7 @@ const RELEASE = process.env.NAVET_RELEASE || 'https://github.com/bangzulu/navet/
 const SOKMOTOR = process.env.SOKMOTOR || join(HAR, 'vendor', 'search.cjs');
 const NYCKEL = process.env.TRAFIKLAB_RT_KEY || '';
 const RT_URL = 'https://opendata.samtrafiken.se/gtfs-rt/sl/';
-const DATAFILER = ['meta.json', 'lines.json', 'stops.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json'];
+const DATAFILER = ['meta.json', 'lines.json', 'stops.json', 'trips.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json'];
 mkdirSync(DATA, { recursive: true });
 const start = Date.now();
 const logg = (...a) => console.log(new Date().toISOString(), ...a);
@@ -34,7 +34,7 @@ const logg = (...a) => console.log(new Date().toISOString(), ...a);
 // --- Datareleasen ----------------------------------------------------------------------------
 const REL = join(DATA, 'release');
 mkdirSync(REL, { recursive: true });
-let release = { meta: null, linjer: [], linjeAvRoute: new Map(), linjeIds: new Set(), idmap: { omraden: {}, siter: {} } };
+let release = { meta: null, linjer: [], linjeAvRoute: new Map(), linjeIds: new Set(), turer: {}, turLinjer: [], idmap: { omraden: {}, siter: {} } };
 
 async function hamtaRelease() {
   let meta;
@@ -58,6 +58,7 @@ async function hamtaRelease() {
     meta: las('meta.json'), linjer: L,
     linjeAvRoute: new Map(L.flatMap(l => l.route_ids.map(r => [r, l.id]))),
     linjeIds: new Set(L.map(l => l.id)),
+    turer: las('trips.json')?.turer || {}, turLinjer: las('trips.json')?.linjer || [],
     idmap: las('idmap.json') || { omraden: {}, siter: {} },
   };
   gzCache.clear();
@@ -77,13 +78,17 @@ async function snapshot() {
   const nyckel = `${vp.hamtad}-${tu.hamtad}-${release.meta?.byggd}`;
   if (snapshotCache.nyckel === nyckel) return snapshotCache.data;
   const v = vp.avkodat(), t = tu.avkodat();
-  const fordon = (v?.entity || []).filter(e => e.vehicle?.position).map(({ vehicle: x }) => ({
+  const fordon = (v?.entity || []).filter(e => e.vehicle?.position).map(({ vehicle: x }) => {
+    const tur = release.turer[x.trip?.tripId];
+    return {
     fordon: x.vehicle?.id || null, trip_id: x.trip?.tripId || null, route_id: x.trip?.routeId || null,
-    linje: release.linjeAvRoute.get(x.trip?.routeId) || null, direction_id: x.trip?.directionId ?? null,
+    linje: (tur && release.turLinjer[tur[0]]) || release.linjeAvRoute.get(x.trip?.routeId) || null,
+    direction_id: x.trip?.directionId ?? (tur ? tur[1] : null),
     lat: +x.position.latitude.toFixed(6), lon: +x.position.longitude.toFixed(6),
     bearing: x.position.bearing ?? null, hastighet: x.position.speed ?? null,
     stop_id: x.stopId || null, status: x.currentStatus || null, tid: x.timestamp || null,
-  }));
+    };
+  });
   const tus = (t?.entity || []).filter(e => e.tripUpdate);
   const data = {
     vehicle_positions: { hamtad: vp.hamtad ? new Date(vp.hamtad).toISOString() : null, feed_tid: v?.header?.timestamp || null },
