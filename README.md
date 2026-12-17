@@ -62,6 +62,8 @@ Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
 
 - [typeahead](https://github.com/bangzulu/typeahead) – `gtfs.zip`
 - [tidtabell](https://github.com/bangzulu/tidtabell) – `gtfs.zip`, `sl_sites.json`, `sl_stop_points.json`, `places.json`
-- [otp](https://github.com/bangzulu/otp) – `gtfs.zip` till den nattliga grafen
+- [otp](https://github.com/bangzulu/otp) – `gtfs.zip` till den nattliga grafen; realtid och platsuppslag via navet-api
+- [tabellen](https://github.com/bangzulu/tabellen) – `gtfs.zip`; realtid via navet-api
+- [sparkarta](https://github.com/bangzulu/sparkarta) – `gtfs.zip`; realtid via navet-api
 
 Källor: GTFS © SL/Samtrafiken via Trafiklab (CC0 1.0).
