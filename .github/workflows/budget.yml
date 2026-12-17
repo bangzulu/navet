@@ -1,0 +1,57 @@
+# Budgetvakt för Fly: räknar månadens kostnad varje timme och stänger av appar vid taket (se tools/budgetvakt.mjs).
+# Taket ändras i env BUDGET_KR nedan. Tillståndet sparas som filen budget.json i releasen "budget".
+# Kräver secret FLY (Fly organisationstoken).
+name: Budgetvakt
+
+on:
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/budgetvakt.mjs", ".github/workflows/budget.yml"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: budget
+
+jobs:
+  vakt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY }}
+      GH_TOKEN: ${{ github.token }}
+      BUDGET_KR: "150"
+      BEHALL: "navet-api,tabellen,sl-resesok"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hämta tillstånd
+        run: |
+          gh release view budget > /dev/null 2>&1 || gh release create budget --title "Budgetvakt" --latest=false \
+            --notes "Budgetvaktens tillstånd (budget.json). Rör inte."
+          gh release download budget -p budget.json --clobber || true
+
+      - name: Räkna och agera
+        run: node tools/budgetvakt.mjs budget.json
+
+      - name: Spara tillstånd
+        run: gh release upload budget budget.json budget-rapport.json --clobber
+
+      - name: Sammanfattning och mejl
+        run: |
+          r=budget-rapport.json
+          kr=$(jq .kostnad_kr $r); pct=$(jq '.andel*100|floor' $r)
+          echo "::notice title=Fly ${pct} %::$kr av $BUDGET_KR kr; nu $(jq .just_nu_kr_per_timme $r) kr/h; $(jq -c .per_app_kr $r)"
+          { echo "### Fly: $kr av $BUDGET_KR kr ($pct %)"; echo '```json'; cat $r; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(jq .varna $r)" = true ] || [ "$(jq .ny_sparr $r)" = true ]; then
+            titel="Budgetvakt: Fly $pct % av $BUDGET_KR kr"
+            [ "$(jq .ny_sparr $r)" = true ] && titel="$titel – appar avstängda: $(jq -r '.spärrade|unique|join(", ")' $r)"
+            gh issue create --title "$titel" --body "$(printf 'Månadens uppskattade kostnad: %s kr av %s kr.\n\nAvstängda appar startas igen den 1:a nästa månad. Vill du släppa dem tidigare: höj BUDGET_KR i .github/workflows/budget.yml.\n\n```json\n%s\n```' "$kr" "$BUDGET_KR" "$(cat $r)")"
+          fi

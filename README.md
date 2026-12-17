@@ -56,6 +56,20 @@ anropa direkt från en webbsida.
 kostar en pollett ur en hink som fylls med 29 500 per månad och rymmer 1 000, så det blir tätt när någon tittar men
 aldrig mer än Bronze-kvoten (30 000/månad). När hinken är tom skickas senaste data.
 
+## Budgetvakt för Fly
+
+Fly har inget kostnadstak på Pay As You Go, så `.github/workflows/budget.yml` kör `tools/budgetvakt.mjs` varje timme.
+Den uppskattar månadens kostnad för alla appar i organisationen (Flys listpriser + 25 % regionpåslag, 11 kr/USD,
+alltså hellre för högt) och:
+
+- vid **80 %** öppnar den en issue här (du får mejl)
+- vid **100 %** stänger den av allt utom `navet-api`, `tabellen` och `sl-resesok` (OTP först i praktiken)
+- vid **110 %** stänger den av allt
+
+Avstängda maskiner spärras (cordon), så att Flys proxy inte väcker dem, och släpps den 1:a nästa månad.
+Taket ändras med `BUDGET_KR` i workflowen (nu **150 kr**); höjer du det släpps spärrarna vid nästa körning.
+Senaste läget finns i releasen `budget` (`budget-rapport.json`) och i körningens sammanfattning.
+
 Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
 
 ## Använd av
