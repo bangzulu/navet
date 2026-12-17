@@ -14,9 +14,26 @@ https://github.com/bangzulu/navet/releases/latest/download/<fil>
 
 | Fil | Innehåll |
 |---|---|
-| `meta.json` | byggtid, GTFS-version och giltighet |
-| `gtfs.zip` | SL:s GTFS Regional (statisk), som den hämtades från Trafiklab |
+| `meta.json` | byggtid, referensdag, GTFS-version, antal och kontrollsumma per fil |
+| `gtfs.zip` | SL:s GTFS Regional (statisk) som den hämtades från Trafiklab – för OTP och egna byggen |
+| `lines.json` | linjer (`metro:13`, `ferry:13@2071` för andra företag än SL) med namn, alias, variant (27S → 27) och per `direction_id` körmönster med stopområden, andel turer och shape |
+| `stops.json` | stopområden (trafikslag, linjer, avgångar på referensdagen, lägen) och hållplatslägen (läge, linjer) |
+| `shapes.geojson` | förenklade linjesträckningar (ca 5 m) för varje körmönster i `lines.json` |
+| `idmap.json` | korsreferens: GTFS-stopområde ↔ SL:s stopområdesnummer ↔ SL-site (ägare + alla) ↔ platsuppslagets plats; siter med sina stopområden |
+| `sl_sites.json`, `sl_stop_points.json` | SL Transport-API:ts siter (med stopområden) och stoppunkter, hämtade en gång per natt |
+| `places.json` | platsuppslagets platser (samma format som `bangzulu/typeahead/data/places.json`) |
 
-Fler filer läggs till i fas 1. Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
+**Referensdag** är nästa tisdag–torsdag: turer och avgångar räknas för den dagen, så att siffrorna speglar en vardag.
+
+### Exempel
+
+```js
+const BAS = 'https://github.com/bangzulu/navet/releases/latest/download/';
+const { linjer } = await (await fetch(BAS + 'lines.json')).json();
+const roda = linjer.find(l => l.id === 'metro:14');
+roda.riktningar[0].monster[0].stopp; // GTFS-stopområden i ordning
+```
+
+I webbläsaren går filerna inte att hämta direkt från GitHub (CORS); läs dem i ett bygge eller via navet-api (fas 2).
 
 Källor: GTFS © SL/Samtrafiken via Trafiklab (CC0 1.0).

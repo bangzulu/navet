@@ -67,6 +67,20 @@ jobs:
           ls -la work/gtfs.zip
           unzip -q -o work/gtfs.zip -d work/gtfs
 
+      # SL:s siter och stoppunkter (öppna, ingen nyckel) och platsuppslagets platser.
+      # Svarar en källa inte används filen från förra releasen.
+      - name: Hämta siter, stoppunkter och platser
+        run: |
+          mkdir -p ut
+          hamta() {  # hamta <fil> <url>
+            curl -fsSL --retry 3 --compressed --max-time 120 -o "ut/$1.ny" "$2" && mv "ut/$1.ny" "ut/$1" \
+              || { echo "::warning::$1 kunde inte hämtas, tar förra releasens"; gh release download -p "$1" -D ut --clobber || true; }
+          }
+          hamta sl_sites.json 'https://transport.integration.sl.se/v1/sites?expand=true'
+          hamta sl_stop_points.json 'https://transport.integration.sl.se/v1/stop-points'
+          hamta places.json 'https://raw.githubusercontent.com/bangzulu/typeahead/main/data/places.json'
+          ls -la ut
+
       - name: Bygg
         run: node data-build/bygg.mjs work/gtfs ut
 
