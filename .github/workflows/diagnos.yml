@@ -1,0 +1,22 @@
+# Läser navet-api live och skriver resultatet som annotations (sandlådan når inte fly.dev).
+name: Diagnos navet-api
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/diagnos.yml"]
+jobs:
+  diagnos:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://navet-api.fly.dev
+      FLY_API_TOKEN: ${{ secrets.FLY }}
+    steps:
+      - name: Anrop
+        run: |
+          for p in /status /v1/rt/snapshot "/v1/alerts?linje=metro:14" "/v1/places?q=14&types=line,stop&limit=3" /v1/data/meta.json; do
+            out=$(curl -sS --compressed --max-time 60 -o body.txt -w "%{http_code} %{time_total}s %{size_download}B" "$URL$p" 2>&1)
+            echo "::notice title=$p::$out $(head -c 700 body.txt | tr '\n' ' ')"
+          done
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Loggar
+        run: echo "::notice title=Loggar::$(flyctl logs -a navet-api --no-tail 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -v ' GET ' | tail -40 | sed -E 's/^.*\[info\]//' | tr '\n' '|' | tail -c 3500)"
