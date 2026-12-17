@@ -39,14 +39,24 @@ jobs:
         id: dag
         run: echo "tag=data-$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
 
-      # Finns dagens release redan återanvänds dess gtfs.zip, så att omkörningar inte drar kvot.
+      # Dagens gtfs.zip cachas, och finns dagens release återanvänds dess fil, så att omkörningar inte drar kvot.
+      - name: Cache för dagens GTFS
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: work/gtfs.zip
+          key: gtfs-${{ steps.dag.outputs.tag }}
+
       - name: Hämta GTFS (högst en gång per dygn)
         env:
           TAG: ${{ steps.dag.outputs.tag }}
           NYCKEL: ${{ secrets.STATIC }}
         run: |
           mkdir -p work
-          if gh release download "$TAG" -p gtfs.zip -D work 2>/dev/null; then
+          if [ -f work/gtfs.zip ]; then
+            echo "Återanvänder gtfs.zip från cachen"
+            echo "KALLA=cache" >> "$GITHUB_ENV"
+          elif gh release download "$TAG" -p gtfs.zip -D work 2>/dev/null; then
             echo "Återanvänder gtfs.zip från $TAG"
             echo "KALLA=release" >> "$GITHUB_ENV"
           else
