@@ -4,3 +4,6 @@ ut/
 *.zip
 .env
 __pycache__/
+node_modules/
+services/api/vendor/
+services/api/data/

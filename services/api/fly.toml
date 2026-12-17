@@ -1,0 +1,34 @@
+# navet-api: en liten maskin i Stockholm som alltid är igång (realtidsström och platsuppslag utan kallstart).
+# Ca 3 USD/månad. Volymen håller kvotvakten, senaste realtidsdata och datareleasen mellan omstarter.
+app = "navet-api"
+primary_region = "arn"
+
+[env]
+  DATA_DIR = "/data"
+  RT_BUDGET = "30000"
+
+[mounts]
+  source = "navet_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+# Platsuppslagets index (~250 MB) byggs om varje morgon; gammalt och nytt ryms en stund i swap.
+swap_size_mb = 512

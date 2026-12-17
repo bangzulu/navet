@@ -36,6 +36,25 @@ roda.riktningar[0].monster[0].stopp; // GTFS-stopområden i ordning
 
 I webbläsaren går filerna inte att hämta direkt från GitHub (CORS); läs dem i ett bygge eller via navet-api (fas 2).
 
+## navet-api
+
+`https://navet-api.fly.dev` – en liten maskin i Stockholm (Fly), alltid igång. Allt svarar med CORS, så det går att
+anropa direkt från en webbsida.
+
+| Anrop | Svar |
+|---|---|
+| `GET /v1/rt/TripUpdates.pb`, `VehiclePositions.pb`, `ServiceAlerts.pb` | rå GTFS-RT, samma format som Trafiklab, utan nyckel. Huvudet `x-hamtad`/`x-alder` säger hur färskt |
+| `GET /v1/rt/snapshot` | fordon (avkodade, med navets linje-id) och antal turer/inställda |
+| `GET /v1/rt/stream` | Server-Sent Events: ett `snapshot` varje gång ny data finns |
+| `GET /v1/alerts?linje=metro:14&trafikslag=metro&site=9192&stopomrade=…&kategori=trafik` | störningar från SL Deviations: kategori (trafik/tillganglighet/info), akut, enskild avgång, linjer och stopområden med navets id |
+| `GET /v1/places?q=…&types=stop,poi,address,extra,line` | platsuppslaget (samma svar som platsuppslag.fly.dev/api/places) plus linjer. `/api/places` fungerar också |
+| `GET /v1/data/<fil>` | datareleasens filer, t.ex. `lines.json` (komprimerade, cache 15 min) |
+| `GET /status` | kvot, flödenas ålder, störningar, platser, release |
+
+**Kvotvakten:** realtid hämtas bara när någon frågar, högst var 30:e sekund (ServiceAlerts var 120:e). Varje hämtning
+kostar en pollett ur en hink som fylls med 29 500 per månad och rymmer 1 000, så det blir tätt när någon tittar men
+aldrig mer än Bronze-kvoten (30 000/månad). När hinken är tom skickas senaste data.
+
 Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
 
 ## Använd av
