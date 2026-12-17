@@ -1,0 +1,81 @@
+# Nattlig datarelease: hämtar SL:s statiska GTFS högst en gång per dygn, bygger härledd data,
+# röktestar och publicerar allt som release data-ÅÅÅÅ-MM-DD (markerad som latest).
+# Kräver secret STATIC (Trafiklab GTFS Regional Static, Bronze 50 hämtningar/månad).
+name: Datarelease
+
+on:
+  schedule:
+    - cron: "23 2 * * *"   # ca 03:23 svensk vintertid; GitHub kan starta schemat timmar senare
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "data-build/**"
+      - "packages/**"
+      - "test/**"
+      - ".github/workflows/data.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Dagens release
+        id: dag
+        run: echo "tag=data-$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
+
+      # Finns dagens release redan återanvänds dess gtfs.zip, så att omkörningar inte drar kvot.
+      - name: Hämta GTFS (högst en gång per dygn)
+        env:
+          TAG: ${{ steps.dag.outputs.tag }}
+          NYCKEL: ${{ secrets.STATIC }}
+        run: |
+          mkdir -p work
+          if gh release download "$TAG" -p gtfs.zip -D work 2>/dev/null; then
+            echo "Återanvänder gtfs.zip från $TAG"
+            echo "KALLA=release" >> "$GITHUB_ENV"
+          else
+            test -n "$NYCKEL" || { echo "::error::Secret STATIC saknas"; exit 1; }
+            curl -fsS --retry 3 --compressed -o work/gtfs.zip "https://opendata.samtrafiken.se/gtfs/sl/sl.zip?key=${NYCKEL}"
+            echo "KALLA=trafiklab" >> "$GITHUB_ENV"
+          fi
+          ls -la work/gtfs.zip
+          unzip -q -o work/gtfs.zip -d work/gtfs
+
+      - name: Bygg
+        run: node data-build/bygg.mjs work/gtfs ut
+
+      - name: Röktest
+        run: DATA=ut npm test
+
+      - name: Publicera
+        env:
+          TAG: ${{ steps.dag.outputs.tag }}
+        run: |
+          cp work/gtfs.zip ut/gtfs.zip
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --latest \
+              --notes "Navets datarelease. Filerna beskrivs i README. GTFS © SL/Samtrafiken via Trafiklab (CC0)."
+          fi
+          gh release upload "$TAG" ut/* --clobber
+          gh release edit "$TAG" --latest
+          # Behåll de 14 senaste
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^data-' | sort -r | tail -n +15 \
+            | xargs -r -n1 gh release delete --cleanup-tag -y
+          echo "### $TAG ($KALLA)" >> "$GITHUB_STEP_SUMMARY"
+          ls -la ut >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,6 @@
+node_modules/
+work/
+ut/
+*.zip
+.env
+__pycache__/
