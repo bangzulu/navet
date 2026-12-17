@@ -18,6 +18,7 @@ https://github.com/bangzulu/navet/releases/latest/download/<fil>
 | `gtfs.zip` | SL:s GTFS Regional (statisk) som den hämtades från Trafiklab – för OTP och egna byggen |
 | `lines.json` | linjer (`metro:13`, `ferry:13@2071` för andra företag än SL) med namn, alias, variant (27S → 27) och per `direction_id` körmönster med stopområden, andel turer och shape |
 | `stops.json` | stopområden (trafikslag, linjer, avgångar på referensdagen, lägen) och hållplatslägen (läge, linjer) |
+| `trips.json` | tur → linje och `direction_id`: `{linjer: [id…], turer: {trip_id: [linjeindex, direction_id]}}` (för realtid, där SL bara anger trip_id) |
 | `shapes.geojson` | förenklade linjesträckningar (ca 5 m) för varje körmönster i `lines.json` |
 | `idmap.json` | korsreferens: GTFS-stopområde ↔ SL:s stopområdesnummer ↔ SL-site (ägare + alla) ↔ platsuppslagets plats; siter med sina stopområden |
 | `sl_sites.json`, `sl_stop_points.json` | SL Transport-API:ts siter (med stopområden) och stoppunkter, hämtade en gång per natt |

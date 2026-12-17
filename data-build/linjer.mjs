@@ -142,7 +142,11 @@ export async function byggLinjer(dir, aktiva) {
   }).sort((a, b) => a.id.localeCompare(b.id));
   lagen.sort((a, b) => a.id.localeCompare(b.id));
 
-  return { linjer: ut, omraden: omradeLista, lagen, behovdaShapes };
+  // Tur → linje och riktning (för realtid: SL:s VehiclePositions anger bara trip_id)
+  const linjeIndex = new Map(ut.map((l, i) => [l.id, i]));
+  const turLista = {};
+  for (const [trip, t] of turer) if (t.L && linjeIndex.has(t.L.id)) turLista[trip] = [linjeIndex.get(t.L.id), t.dir];
+  return { linjer: ut, omraden: omradeLista, lagen, behovdaShapes, turer: { linjer: ut.map(l => l.id), turer: turLista } };
 }
 
 function sortLinjer(ids) {

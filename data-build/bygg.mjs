@@ -27,10 +27,11 @@ const ref = referensdag();
 const aktiva = await aktivaTjanster(gtfs, ref);
 logg(`referensdag ${ref}: ${aktiva.size} aktiva service_id`);
 
-const { linjer, omraden, lagen, behovdaShapes } = await byggLinjer(gtfs, aktiva);
+const { linjer, omraden, lagen, behovdaShapes, turer } = await byggLinjer(gtfs, aktiva);
 logg(`${linjer.length} linjer, ${omraden.length} stopområden, ${lagen.length} lägen`);
 skriv('lines.json', { schema: 1, referensdag: ref, linjer });
 skriv('stops.json', { schema: 1, referensdag: ref, omraden, lagen });
+skriv('trips.json', { schema: 1, ...turer });
 
 const geo = await byggStrackningar(gtfs, behovdaShapes, linjer);
 logg(`${geo.features.length} sträckningar`);
@@ -46,7 +47,7 @@ skriv('idmap.json', { schema: 1, ...idmap });
 
 // meta.json sist, med storlek och kontrollsumma för alla filer
 const filer = {};
-for (const f of ['lines.json', 'stops.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json']) {
+for (const f of ['lines.json', 'stops.json', 'trips.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json']) {
   const p = join(ut, f);
   if (!existsSync(p)) continue;
   filer[f] = { bytes: statSync(p).size, sha256: createHash('sha256').update(readFileSync(p)).digest('hex') };

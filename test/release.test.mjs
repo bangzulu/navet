@@ -47,3 +47,11 @@ test('idmap: siter och platser', { skip: (!DATA || !existsSync(join(DATA ?? '', 
   const slussen = S.omraden.filter(o => o.namn === 'Slussen').map(o => I.omraden[o.id].site);
   assert.ok(slussen.every(s => s === slussen[0]), 'Slussens stopområden har samma site');
 });
+
+test('trips.json: turer kopplade till linjer', opt, () => {
+  const T = las('trips.json');
+  const n = Object.keys(T.turer).length;
+  assert.ok(n > 50000, `bara ${n} turer`);
+  const [i, dir] = Object.values(T.turer)[0];
+  assert.ok(T.linjer[i] && (dir === 0 || dir === 1));
+});
