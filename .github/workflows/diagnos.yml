@@ -1,4 +1,4 @@
-# Läser navet-api live och skriver resultatet som annotations (sandlådan når inte fly.dev).
+# Läser navet-api live och skriver resultatet som annotations (sandlådan når inte fly.dev). Körs vid ändring eller manuellt.
 name: Diagnos navet-api
 on:
   workflow_dispatch:
@@ -13,10 +13,18 @@ jobs:
     steps:
       - name: Anrop
         run: |
-          for p in /status /v1/rt/snapshot "/v1/alerts?linje=metro:14" "/v1/places?q=14&types=line,stop&limit=3" /v1/data/meta.json; do
+          for p in /status "/v1/rt/snapshot" "/v1/alerts?linje=metro:14" "/v1/places?q=14&types=line,stop&limit=3" /v1/data/meta.json; do
             out=$(curl -sS --compressed --max-time 60 -o body.txt -w "%{http_code} %{time_total}s %{size_download}B" "$URL$p" 2>&1)
             echo "::notice title=$p::$out $(head -c 700 body.txt | tr '\n' ' ')"
           done
+      - name: Fordon per linje
+        run: |
+          curl -sS --compressed "$URL/v1/rt/snapshot" | python3 -c "
+          import sys,json,collections
+          d=json.load(sys.stdin); f=d['fordon']
+          med=[x for x in f if x['linje']]
+          c=collections.Counter(x['linje'].split(':')[0] for x in med)
+          print(f'::notice title=Fordon::{len(f)} fordon, {len(med)} med linje; {dict(c)}; t.ex. {[x[\"linje\"] for x in med[:6]]}')"
       - uses: superfly/flyctl-actions/setup-flyctl@master
       - name: Loggar
         run: echo "::notice title=Loggar::$(flyctl logs -a navet-api --no-tail 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -v ' GET ' | tail -40 | sed -E 's/^.*\[info\]//' | tr '\n' '|' | tail -c 3500)"
