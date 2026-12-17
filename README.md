@@ -36,4 +36,11 @@ roda.riktningar[0].monster[0].stopp; // GTFS-stopområden i ordning
 
 I webbläsaren går filerna inte att hämta direkt från GitHub (CORS); läs dem i ett bygge eller via navet-api (fas 2).
 
+Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
+
+## Använd av
+
+- [typeahead](https://github.com/bangzulu/typeahead) – `gtfs.zip`
+- [tidtabell](https://github.com/bangzulu/tidtabell) – `gtfs.zip`, `sl_sites.json`, `sl_stop_points.json`, `places.json`
+
 Källor: GTFS © SL/Samtrafiken via Trafiklab (CC0 1.0).
