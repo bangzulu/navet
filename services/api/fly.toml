@@ -1,11 +1,13 @@
-# navet-api: en liten maskin i Stockholm som alltid är igång (realtidsström och platsuppslag utan kallstart).
-# Ca 3 USD/månad. Volymen håller kvotvakten, senaste realtidsdata och datareleasen mellan omstarter.
+# navet-api: en liten maskin i Stockholm. Startar vid första anropet (kallstart några sekunder, platsuppslaget
+# ytterligare ~2 s) och stänger av sig själv efter IDLE_MIN minuter utan anrop. Volymen håller kvotvakten,
+# senaste realtidsdata och datareleasen mellan starterna.
 app = "navet-api"
 primary_region = "arn"
 
 [env]
   DATA_DIR = "/data"
   RT_BUDGET = "30000"
+  IDLE_MIN = "60"
 
 [mounts]
   source = "navet_data"
@@ -15,9 +17,10 @@ primary_region = "arn"
 [http_service]
   internal_port = 8080
   force_https = true
+  # Proxyn stänger inte av (appen gör det själv efter IDLE_MIN), men startar vid anrop
   auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   [[http_service.checks]]
     method = "GET"
@@ -32,3 +35,8 @@ primary_region = "arn"
 
 # Platsuppslagets index (~250 MB) byggs om varje morgon; gammalt och nytt ryms en stund i swap.
 swap_size_mb = 512
+
+# Avstängning efter inaktivitet avslutar med kod 0: starta inte om då
+[[restart]]
+  policy = "on-failure"
+  retries = 5

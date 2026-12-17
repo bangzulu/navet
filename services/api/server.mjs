@@ -29,6 +29,9 @@ const RT_URL = 'https://opendata.samtrafiken.se/gtfs-rt/sl/';
 const DATAFILER = ['meta.json', 'lines.json', 'stops.json', 'trips.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json'];
 mkdirSync(DATA, { recursive: true });
 const start = Date.now();
+// Stängs av efter IDLE_MIN minuter utan anrop (Flys hälsokontroll räknas inte). Fly startar maskinen igen vid nästa anrop.
+const IDLE_MIN = +(process.env.IDLE_MIN || 0);
+let senastAnrop = Date.now();
 const logg = (...a) => console.log(new Date().toISOString(), ...a);
 
 // --- Datareleasen ----------------------------------------------------------------------------
@@ -144,6 +147,7 @@ const lista = v => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : null);
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  if (p !== '/health') senastAnrop = Date.now();
   try {
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...CORS, 'access-control-allow-headers': '*' }); return res.end(); }
 
@@ -189,7 +193,7 @@ const server = http.createServer(async (req, res) => {
         'content-encoding': 'gzip', 'cache-control': 'public, max-age=900', ...CORS });
       return res.end(gz);
     }
-    if (p === '/health') return svara(req, res, 200, { ok: true });
+    if (p === '/health' || p === '/api/health') return svara(req, res, 200, { ok: true });
     if (p === '/status') return svara(req, res, 200, {
       upptid_s: Math.round((Date.now() - start) / 1000),
       kvot: vakt.status(),
@@ -198,6 +202,7 @@ const server = http.createServer(async (req, res) => {
       platser: platser?.status() || null,
       release: release.meta ? { byggd: release.meta.byggd, gtfs: release.meta.gtfs?.version, referensdag: release.meta.referensdag } : null,
       sse_klienter: sse.size,
+      stangs_om_min: IDLE_MIN ? Math.max(0, Math.round(IDLE_MIN - (Date.now() - senastAnrop) / 60000)) : null,
       nyckel: !!NYCKEL,
     }, undefined, { 'cache-control': 'no-store' });
     if (p === '/') return svara(req, res, 200, { tjanst: 'navet-api', dokumentation: 'https://github.com/bangzulu/navet#navet-api' });
@@ -211,6 +216,11 @@ const server = http.createServer(async (req, res) => {
 await hamtaRelease();
 server.listen(PORT, () => logg(`navet-api på :${PORT}, nyckel ${NYCKEL ? 'finns' : 'saknas'}`));
 laddaPlatser();
+if (IDLE_MIN) setInterval(() => {
+  if (sse.size || Date.now() - senastAnrop < IDLE_MIN * 60000) return;
+  logg(`inga anrop på ${IDLE_MIN} min, stänger av (Fly startar igen vid nästa anrop)`);
+  server.close(); process.exit(0);
+}, 60000).unref();
 setInterval(() => hamtaRelease().catch(e => logg('release', e.message)), 3 * 3600e3).unref();
 // Platsuppslagets data byggs om varje natt i typeahead-repot; läs om den en gång per dygn kl ~06.
 setInterval(() => { const h = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit' }); if (h === '06') laddaPlatser(); }, 3600e3).unref();
