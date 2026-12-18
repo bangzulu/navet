@@ -25,7 +25,7 @@ jobs:
       FLY_API_TOKEN: ${{ secrets.FLY }}
       GH_TOKEN: ${{ github.token }}
       BUDGET_KR: "150"
-      BEHALL: "navet-api,tabellen,resesok,sl-resesok"
+      BEHALL: "navet-api,tabellen,resesok"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

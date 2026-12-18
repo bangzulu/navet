@@ -19,7 +19,7 @@ const BUDGET_KR = +(process.env.BUDGET_KR || 150);
 const SEK_PER_USD = +(process.env.SEK_PER_USD || 11);          // hellre för högt
 const REGIONPASLAG = +(process.env.REGIONPASLAG || 1.25);        // arn kostar mer än listpriset (iad)
 const VARNA = 0.8, STOPPA_ALLT = 1.1;
-const BEHALL = (process.env.BEHALL || 'navet-api,tabellen,resesok,sl-resesok').split(',');
+const BEHALL = (process.env.BEHALL || 'navet-api,tabellen,resesok').split(',');
 const TORR = process.env.TORRKORNING === '1';
 const fil = process.argv[2] || 'budget.json';
 
