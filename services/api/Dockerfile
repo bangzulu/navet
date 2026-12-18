@@ -6,6 +6,7 @@ COPY services/api/package.json services/api/package-lock.json services/api/
 RUN cd services/api && npm ci --omit=dev --no-audit --no-fund
 COPY packages packages
 COPY services/api/server.mjs services/api/
+COPY ui ui
 # Platsuppslagets sökmotor från typeahead-repot (dess data hämtas när servern startar och varje morgon)
 ADD https://raw.githubusercontent.com/bangzulu/typeahead/main/web/search.js services/api/vendor/search.cjs
 EXPOSE 8080

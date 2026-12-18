@@ -40,22 +40,20 @@ SL-registret: sites,   ─┘      Delat i repot: PRINCIPER.md,          Startar
 ## Faser
 1. **Grund** – klar 17 dec. Monorepo, PRINCIPER.md, nattlig datarelease. Tidtabell och typeahead läser från releasen.
 2. **Realtid + störningar** – klar 17 dec. navet-api med kvotvakt. Tabellen, spårkartan och OTP läser från navet.
-3. **Nästa: Gemensamt UI.** Lägg i navet så att alla prototyper kan hämta det i stället för att ha egna kopior:
-   - `sl-stil`: SL-stilen (ljus och mörk) som en CSS-fil med färgtokens. Utgå från CSS:en som används i prototyperna
-     (tabellen, resesöket i `bangzulu/otp/web/style.css`) och samla den på ett ställe.
-   - Ikoner: färdsätt (T, J, L, B, båt, spårvagn), hiss, rulltrappa, trappa, uppgång, gång, störning.
-   - Webbkomponenter utan ramverk, t.ex. linjebricka, avgångsrad, platsuppslagsfält (mot `/v1/places`),
-     störningsruta och en kartbakgrund (Leaflet med CARTO när nyckel finns, annars OSM färgat i CSS).
-   - Publiceras som filer (release eller GitHub Pages) med versionsnummer, så att v1 aldrig går sönder.
-   - Flytta minst en prototyp (förslagsvis resesöket) till de gemensamma filerna och verifiera live.
+3. **Gemensamt UI** – pågår 18 dec. `ui/v1/` i navet, serveras av navet-api på `/ui/v1/` (ändra på ett ställe, alla
+   prototyper får det inom ca 5 min). Se `ui/README.md` och exempelsidan https://navet-api.fly.dev/ui/v1/.
+   - Klart: `sl-stil.css` (ljust/mörkt med tokens), ikoner, `<sl-linjebricka>`, `<sl-avgang>`, `<sl-platsuppslag>`,
+     `<sl-storning>`, `<sl-karta>`. Linjefärgerna är mörkade där det behövdes för 4,5:1 (axe utan anmärkningar).
+   - Resesöket (`resesok.fly.dev`) är först att använda filerna, med reservkopia om navet inte svarar.
+   - Kvar: flytta typeahead, tabellen, tidtabell och spårkartan.
 4. **Utbyggnad:** arkiv (spara realtid/störningar över tid), kartlager, hisstatus, uttalslexikon.
 
 ## Läge just nu (18 dec)
 - Datareleasen byggs varje natt (`.github/workflows/data.yml`, 02:23 UTC): `https://github.com/bangzulu/navet/releases/latest/download/<fil>`.
 - navet-api: `https://navet-api.fly.dev` – `/v1/rt/*.pb`, `/v1/rt/snapshot`, `/v1/rt/stream` (SSE), `/v1/alerts`,
-  `/v1/places`, `/v1/data/<fil>`, `/status`, `/health`.
+  `/v1/places`, `/v1/data/<fil>`, `/ui/v1/<fil>`, `/status`, `/health`.
 - OTP (`bangzulu/otp`): grafen byggs varje natt i Actions (03:47 UTC) och deployas till Fly (`sl-otp`, privat) och
-  resesöket (`sl-resesok.fly.dev`). Resesöket beskriver byten och utgångar utifrån OSM (`web/byte.py`): hiss/rulltrappa/
+  resesöket (`resesok.fly.dev`). Resesöket beskriver byten och utgångar utifrån OSM (`web/byte.py`): hiss/rulltrappa/
   trappa i tågets färdriktning, vilken del av tåget man ska åka i, vilken uppgång, och stegfri ruttning som undviker
   ensamma rulltrappor med växlande riktning.
 

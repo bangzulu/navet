@@ -6,11 +6,13 @@
 //   GET /v1/alerts?linje=metro:14&trafikslag=metro&site=9192&stopomrade=…&kategori=trafik
 //   GET /v1/places?q=…&types=stop,poi,address,extra,line   (alias /api/places, samma svar som platsuppslag.fly.dev)
 //   GET /v1/data/<fil>                                                    datareleasens filer (lines.json …)
+//   GET /ui/v1/<fil>                                                      gemensamt UI (sl-stil.css, komponenter.js …)
 //   GET /status, /health
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { join, dirname, normalize, extname, sep } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { Kvotvakt, Flode } from '../../packages/realtime/index.mjs';
@@ -25,6 +27,7 @@ const DATA = process.env.DATA_DIR || join(HAR, 'data');
 const RELEASE = process.env.NAVET_RELEASE || 'https://github.com/bangzulu/navet/releases/latest/download/';
 const SOKMOTOR = process.env.SOKMOTOR || join(HAR, 'vendor', 'search.cjs');
 const NYCKEL = process.env.TRAFIKLAB_RT_KEY || '';
+const UI = process.env.UI_DIR || join(HAR, '..', '..', 'ui');
 const RT_URL = 'https://opendata.samtrafiken.se/gtfs-rt/sl/';
 const DATAFILER = ['meta.json', 'lines.json', 'stops.json', 'trips.json', 'shapes.geojson', 'idmap.json', 'sl_sites.json', 'sl_stop_points.json', 'places.json'];
 mkdirSync(DATA, { recursive: true });
@@ -144,11 +147,45 @@ function svara(req, res, status, body, typ = 'application/json; charset=utf-8', 
 }
 const lista = v => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : null);
 
+// Gemensamt UI: filerna i ui/ (ingår i imagen). Kort cache så att en ändring når alla prototyper inom några minuter.
+const UI_TYP = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8',
+  '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2' };
+const uiCache = new Map();
+function uiFil(p) {
+  if (p === '/ui' || p === '/ui/') return { flytta: '/ui/v1/' };
+  let rel = decodeURIComponent(p.slice('/ui/'.length));
+  if (rel.endsWith('/') || /^v\d+$/.test(rel)) return rel.endsWith('/') ? uiFilLas(rel + 'index.html') : { flytta: `/ui/${rel}/` };
+  return uiFilLas(rel);
+}
+function uiFilLas(rel) {
+  const fil = normalize(join(UI, rel));
+  if (!fil.startsWith(UI + sep) || !UI_TYP[extname(fil)]) return null;
+  let c = uiCache.get(fil);
+  if (!c) {
+    try { if (!statSync(fil).isFile()) return null; } catch { return null; }
+    const buf = readFileSync(fil);
+    c = { buf, gz: gzipSync(buf), etag: `"${createHash('sha1').update(buf).digest('base64url').slice(0, 16)}"`, typ: UI_TYP[extname(fil)] };
+    uiCache.set(fil, c);
+  }
+  return c;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p !== '/health') senastAnrop = Date.now();
   try {
+    if (p === '/ui' || p.startsWith('/ui/')) {
+      const f = uiFil(p);
+      if (!f) return svara(req, res, 404, { fel: 'finns inte' });
+      if (f.flytta) { res.writeHead(301, { location: f.flytta, ...CORS }); return res.end(); }
+      const h = { 'content-type': f.typ, etag: f.etag, 'cache-control': 'public, max-age=300, stale-while-revalidate=86400', vary: 'accept-encoding', ...CORS };
+      if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
+      const gz = /gzip/.test(req.headers['accept-encoding'] || '');
+      res.writeHead(200, gz ? { ...h, 'content-encoding': 'gzip' } : h);
+      return res.end(req.method === 'HEAD' ? undefined : gz ? f.gz : f.buf);
+    }
+    if (p !== '/health' && p !== '/api/health') await releaseKlar;
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...CORS, 'access-control-allow-headers': '*' }); return res.end(); }
 
     const m = p.match(/^\/v1\/rt\/(TripUpdates|VehiclePositions|ServiceAlerts)\.pb$/);
@@ -213,7 +250,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-await hamtaRelease();
+// Servern svarar direkt (UI och hälsa); övriga anrop väntar tills releasen är inläst.
+const releaseKlar = hamtaRelease().catch(e => logg('release', e.message));
 server.listen(PORT, () => logg(`navet-api på :${PORT}, nyckel ${NYCKEL ? 'finns' : 'saknas'}`));
 laddaPlatser();
 if (IDLE_MIN) setInterval(() => {

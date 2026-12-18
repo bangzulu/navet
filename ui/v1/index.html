@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navet UI v1 – SL-stil och komponenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sl-stil.css">
+<script type="module" src="komponenter.js"></script>
+<style>
+  .rad{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;margin-bottom:var(--s-4)}
+  .ikoner{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--s-3);list-style:none;padding:0;margin:0 0 var(--s-4)}
+  .ikoner li{display:flex;flex-direction:column;align-items:center;gap:var(--s-2);font-size:var(--fs-small)}
+  .ikoner .sl-ikon{width:32px;height:32px}
+  .farg{display:inline-block;width:20px;height:20px;border-radius:var(--r);background:var(--c);vertical-align:middle;margin-right:var(--s-1)}
+  main section{margin-bottom:var(--s-7)}
+  sl-karta{height:320px}
+</style>
+</head>
+<body>
+<a class="sl-hoppa" href="#innehall">Till innehållet</a>
+<div class="sl-topbar"><div class="sl-in"><span>Navet UI v1</span><span class="sl-status ok">navet-api</span></div></div>
+<header class="sl-sidhuvud"><div class="sl-in">
+  <span class="sl-logo" aria-hidden="true">UI</span>
+  <nav aria-label="Huvudmeny"><a href="./" aria-current="page">Komponenter</a></nav>
+  <div class="sl-val" role="radiogroup" aria-label="Tema" style="margin-left:auto">
+    <label class="sl-radio"><input type="radio" name="tema" value="" checked><span>System</span></label>
+    <label class="sl-radio"><input type="radio" name="tema" value="ljust"><span>Ljust</span></label>
+    <label class="sl-radio"><input type="radio" name="tema" value="morkt"><span>Mörkt</span></label>
+  </div>
+</div></header>
+
+<main id="innehall" class="sl-in" style="padding-block:var(--s-5)">
+  <h1>SL-stil och komponenter</h1>
+  <p class="sl-ingress">Gemensamma filer för prototyperna. Uppdateras de här får alla tjänster som använder dem ändringen.</p>
+
+  <section aria-labelledby="h-typo">
+    <h2 id="h-typo">Typografi</h2>
+    <p class="sl-h1">Rubrik l (h1)</p><p class="sl-h2">Rubrik m (h2)</p><p class="sl-h3">Rubrik s (h3)</p><p class="sl-h4">Rubrik xs (h4)</p>
+    <p class="sl-brodtext">Brödtext med <a href="#">en länk</a>. Max 552 px bred, så att raderna inte blir för långa att läsa.</p>
+  </section>
+
+  <section aria-labelledby="h-linjer">
+    <h2 id="h-linjer">Linjebrickor</h2>
+    <div class="rad">
+      <sl-linjebricka linje-id="metro:14"></sl-linjebricka><sl-linjebricka linje-id="metro:17"></sl-linjebricka><sl-linjebricka linje-id="metro:11"></sl-linjebricka>
+      <sl-linjebricka trafikslag="train" linje="41"></sl-linjebricka><sl-linjebricka trafikslag="tram" linje="30"></sl-linjebricka><sl-linjebricka trafikslag="tram" linje="7"></sl-linjebricka>
+      <sl-linjebricka trafikslag="tram" linje="12"></sl-linjebricka><sl-linjebricka trafikslag="tram" linje="21"></sl-linjebricka><sl-linjebricka trafikslag="tram" linje="25"></sl-linjebricka>
+      <sl-linjebricka trafikslag="tram" linje="28"></sl-linjebricka><sl-linjebricka trafikslag="ferry" linje="80"></sl-linjebricka><sl-linjebricka trafikslag="bus" linje="4"></sl-linjebricka>
+      <sl-linjebricka mode="SUBWAY" linje="13"></sl-linjebricka>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ikoner">
+    <h2 id="h-ikoner">Ikoner</h2>
+    <ul class="ikoner" id="ikoner"></ul>
+  </section>
+
+  <section aria-labelledby="h-form">
+    <h2 id="h-form">Formulär och knappar</h2>
+    <div class="sl-kort" style="display:grid;gap:var(--s-3);max-width:640px">
+      <sl-platsuppslag etikett="Sök plats" typer="stop,address,poi" platshallare="Hållplats, adress eller plats"></sl-platsuppslag>
+      <p class="sl-hjalp" id="valt" aria-live="polite"></p>
+      <div class="sl-falt"><label for="datum">Datum</label><input type="date" id="datum"></div>
+      <fieldset class="sl-grupp"><legend>När vill du åka?</legend>
+        <div class="sl-val">
+          <label class="sl-radio"><input type="radio" name="nar" checked><span>Åka nu</span></label>
+          <label class="sl-radio"><input type="radio" name="nar"><span>Avgångstid</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="sl-grupp"><legend>Färdsätt</legend>
+        <div class="sl-val">
+          <label class="sl-kryss"><input type="checkbox" checked><span>Tunnelbana</span></label>
+          <label class="sl-kryss"><input type="checkbox"><span>Buss</span></label>
+        </div>
+      </fieldset>
+      <div class="rad"><button class="sl-knapp" type="button">Sök</button><button class="sl-knapp-sekundar" type="button">Sekundär</button><button class="sl-lankknapp" type="button">Länkknapp</button></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-avg">
+    <h2 id="h-avg">Avgångar</h2>
+    <div class="rad"><button type="button" class="sl-paus" aria-pressed="false">Pausa uppdatering</button></div>
+    <div class="sl-avgangar">
+      <sl-avgang linje-id="metro:14" mot="Fruängen" lage="2" tid="12:04"></sl-avgang>
+      <sl-avgang linje-id="bus:4" mot="Radiohuset" lage="A" tid="12:06" ny-tid="12:09"></sl-avgang>
+      <sl-avgang trafikslag="train" linje="41" mot="Märsta" tid="12:10" installd></sl-avgang>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-storn">
+    <h2 id="h-storn">Störningar (live från navet-api)</h2>
+    <sl-storning trafikslag="metro" max="3"></sl-storning>
+  </section>
+
+  <section aria-labelledby="h-tabell">
+    <h2 id="h-tabell">Tabell</h2>
+    <div class="sl-tabellram" tabindex="0" role="region" aria-labelledby="h-tabell">
+      <table class="sl-tabell"><caption>Fordon i trafik</caption>
+        <thead><tr><th scope="col">Linje</th><th scope="col" class="tal">Planerat</th><th scope="col" class="tal">I trafik</th></tr></thead>
+        <tbody><tr><th scope="row"><sl-linjebricka linje-id="metro:17"></sl-linjebricka></th><td class="tal">22</td><td class="tal">18</td></tr>
+        <tr><th scope="row"><sl-linjebricka linje-id="metro:13"></sl-linjebricka></th><td class="tal">20</td><td class="tal">20</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-karta">
+    <h2 id="h-karta">Kartbakgrund</h2>
+    <sl-karta lat="59.3313" lon="18.0605" zoom="13" aria-label="Karta över T-Centralen"></sl-karta>
+  </section>
+
+  <section aria-labelledby="h-farg">
+    <h2 id="h-farg">Färgtokens</h2>
+    <ul id="farger" style="columns:220px;list-style:none;padding:0"></ul>
+  </section>
+</main>
+<footer class="sl-sidfot"><div class="sl-in">navet/ui v1 · <a href="https://github.com/bangzulu/navet/tree/main/ui">källkod</a></div></footer>
+
+<script type="module">
+import { IKONER } from './ikoner.js';
+document.getElementById('ikoner').innerHTML = Object.keys(IKONER).map(n => `<li><sl-ikon namn="${n}"></sl-ikon><code>${n}</code></li>`).join('');
+const tokens = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } })
+  .filter(r => r.selectorText === ':root').flatMap(r => [...r.style]).filter(p => p.startsWith('--') && !/^--(fs|lh|s-|skala|vikt|font|r$|kant|klick|container|brod|notisrand)/.test(p));
+document.getElementById('farger').innerHTML = [...new Set(tokens)].map(t => `<li><span class="farg" style="--c:var(${t})"></span><code>${t}</code></li>`).join('');
+for (const r of document.querySelectorAll('input[name=tema]')) r.addEventListener('change', () => {
+  if (r.value) document.documentElement.dataset.tema = r.value; else delete document.documentElement.dataset.tema;
+});
+document.querySelector('sl-platsuppslag').addEventListener('sl-val', e => {
+  document.getElementById('valt').textContent = e.detail ? `Valt: ${e.detail.label} (${e.detail.lat.toFixed(4)}, ${e.detail.lon.toFixed(4)})` : '';
+});
+const paus = document.querySelector('.sl-paus');
+paus.addEventListener('click', () => { const p = paus.getAttribute('aria-pressed') !== 'true'; paus.setAttribute('aria-pressed', p); paus.textContent = p ? 'Fortsätt uppdatering' : 'Pausa uppdatering'; });
+</script>
+</body>
+</html>

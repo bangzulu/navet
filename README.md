@@ -39,7 +39,7 @@ I webbläsaren går filerna inte att hämta direkt från GitHub (CORS); läs dem
 
 ## navet-api
 
-`https://navet-api.fly.dev` – en liten maskin i Stockholm (Fly), alltid igång. Allt svarar med CORS, så det går att
+`https://navet-api.fly.dev` – en liten maskin i Stockholm (Fly). Startar vid anrop och stänger av sig själv efter 60 min utan anrop. Allt svarar med CORS, så det går att
 anropa direkt från en webbsida.
 
 | Anrop | Svar |
@@ -50,6 +50,7 @@ anropa direkt från en webbsida.
 | `GET /v1/alerts?linje=metro:14&trafikslag=metro&site=9192&stopomrade=…&kategori=trafik` | störningar från SL Deviations: kategori (trafik/tillganglighet/info), akut, enskild avgång, linjer och stopområden med navets id |
 | `GET /v1/places?q=…&types=stop,poi,address,extra,line` | platsuppslaget (samma svar som platsuppslag.fly.dev/api/places) plus linjer. `/api/places` fungerar också |
 | `GET /v1/data/<fil>` | datareleasens filer, t.ex. `lines.json` (komprimerade, cache 15 min) |
+| `GET /ui/v1/<fil>` | gemensamt UI: `sl-stil.css`, `komponenter.js` m.fl. (cache 5 min). Se [ui/README.md](ui/README.md) |
 | `GET /status` | kvot, flödenas ålder, störningar, platser, release |
 
 **Kvotvakten:** realtid hämtas bara när någon frågar, högst var 30:e sekund (ServiceAlerts var 120:e). Varje hämtning
@@ -63,7 +64,7 @@ Den uppskattar månadens kostnad för alla appar i organisationen (Flys listpris
 alltså hellre för högt) och:
 
 - vid **80 %** öppnar den en issue här (du får mejl)
-- vid **100 %** stänger den av allt utom `navet-api`, `tabellen` och `sl-resesok` (OTP först i praktiken)
+- vid **100 %** stänger den av allt utom `navet-api`, `tabellen` och `resesok` (OTP först i praktiken)
 - vid **110 %** stänger den av allt
 
 Avstängda maskiner spärras (cordon), så att Flys proxy inte väcker dem, och släpps den 1:a nästa månad.
