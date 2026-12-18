@@ -19,3 +19,24 @@ Datareleasen nås utan nyckel: `https://github.com/bangzulu/navet/releases/lates
 - Når GitHub (även release-filer) men inte opendata.samtrafiken.se, SL:s API:er eller *.fly.dev. Hämta riktig data via releasen.
 - Lokalt test: ladda ner `gtfs.zip` från senaste releasen, packa upp och kör `npm run bygg -- <mapp> ut`, sedan `npm test`.
 - Workflows startas av en push som rör dem. Körningar läses med `gh api repos/bangzulu/navet/actions/runs`.
+
+## Syfte
+En central backend så att nya prototyper går snabbare att bygga. Används av tabellen, sparkarta, typeahead, tidtabell och otp.
+
+## Ansvar
+- Hämta statisk data en gång per dygn (tidtabeller, linjegeometri, stationsinfo) och dela den med de andra tjänsterna (datareleasen).
+- Erbjuda en realtidsström som flera tjänster kan använda.
+- Hämta störningsinformation centralt.
+- Berika och modellera data centralt.
+- Gemensamma resurser: stilmall, ett md-dokument med byggprinciper (`PRINCIPER.md`), bilder och ikoner.
+- Platsuppslag (typeahead) där anroparen väljer objekttyper (hållplats/site, linje, adress, POI). Typeahead-tjänsten har flyttats hit (`packages/places`).
+- Eventuellt: optimerade kartor/linjekarta, att servera OTP.
+
+## Beslut
+- Monorepo med mikrotjänster. Node framför Python där det är likvärdigt.
+- Trafiklab Bronze: all API-hämtning sker här, med kvotvakt och cache, så att tjänsterna delar på kvoten.
+- Koden lämnas inte över till SL, men konceptet kan göra det.
+
+## Drift
+- Fly-app: `navet-api`. Skala till noll och tillåt kallstart: appen startar vid anrop och stänger av sig själv efter 60 min utan anrop (därför `auto_stop_machines = "off"` i `fly.toml`). Att öppna resesöket ska också väcka typeahead och liknande.
+- Kostnadstak: 150 kr/månad för alla Fly-appar tillsammans (`budget.yml`).
