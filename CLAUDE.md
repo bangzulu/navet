@@ -1,6 +1,6 @@
 # Navet – instruktioner för Claude
 
-Läs `PRINCIPER.md` först. Svara Oskar kort, på svenska.
+Läs `PRINCIPER.md` först, sedan `PLAN.md` (faser och läge). Svara Oskar kort, på svenska.
 
 ## Vad som finns
 - `packages/gtfs/` – läser uppackad GTFS strömmande (ingen extra npm-modul).
