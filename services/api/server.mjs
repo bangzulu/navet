@@ -149,7 +149,7 @@ const lista = v => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : null);
 
 // Gemensamt UI: filerna i ui/ (ingår i imagen). Kort cache så att en ändring når alla prototyper inom några minuter.
 const UI_TYP = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8',
-  '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2' };
+  '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const uiCache = new Map();
 function uiFil(p) {
   if (p === '/ui' || p === '/ui/') return { flytta: '/ui/v1/' };
@@ -242,6 +242,10 @@ const server = http.createServer(async (req, res) => {
       stangs_om_min: IDLE_MIN ? Math.max(0, Math.round(IDLE_MIN - (Date.now() - senastAnrop) / 60000)) : null,
       nyckel: !!NYCKEL,
     }, undefined, { 'cache-control': 'no-store' });
+    // Webbläsare som öppnar roten får landningssidan med alla prototyper
+    if ((p === '/' && /text\/html/.test(req.headers.accept || '')) || p === '/projekt' || p === '/projekt/') {
+      res.writeHead(302, { location: '/ui/projekt/', ...CORS }); return res.end();
+    }
     if (p === '/') return svara(req, res, 200, { tjanst: 'navet-api', dokumentation: 'https://github.com/bangzulu/navet#navet-api' });
     return svara(req, res, 404, { fel: 'finns inte' });
   } catch (e) {

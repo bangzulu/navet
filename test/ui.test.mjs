@@ -37,3 +37,13 @@ test('ui: linjeInfo', () => {
   assert.equal(linjeInfo({ id: 'ferry:80@2071' }).linje, '80');
   assert.equal(linjeInfo({ mode: 'BUS', linje: '4' }).bokstav, 'B');
 });
+
+test('ui: shadcn-registret är byggt från sl-stil.css', async () => {
+  const { byggRegister } = await import('../ui/shadcn/bygg.mjs');
+  for (const [namn, data] of Object.entries(byggRegister())) {
+    const fil = JSON.parse(readFileSync(new URL(`../ui/shadcn/r/${namn}`, import.meta.url), 'utf8'));
+    assert.deepEqual(fil, data, `ui/shadcn/r/${namn} är inaktuell – kör node ui/shadcn/bygg.mjs`);
+  }
+  const t = byggRegister()['sl-tema.json'].cssVars;
+  for (const tema of [t.light, t.dark]) for (const [k, v] of Object.entries(tema)) if (k !== 'radius') assert.match(v, /^#([0-9a-f]{3}){1,2}$/i, k);
+});

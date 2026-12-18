@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "sl",
+  "homepage": "https://navet-api.fly.dev/ui/v1/",
+  "items": [
+    {
+      "name": "sl-tema",
+      "type": "registry:theme",
+      "title": "SL-stil",
+      "description": "SL-stilen från navet/ui: ljust tema som sl.se, mörkt enligt egen design (WCAG 2.2 AA), linjefärger och SL-tokens som Tailwind-färger (bg-tb-rod, text-link …).",
+      "dependencies": [
+        "@fontsource-variable/instrument-sans"
+      ]
+    },
+    {
+      "name": "sl-linjebricka",
+      "type": "registry:ui",
+      "title": "SL-linjebricka",
+      "description": "Linjebricka med trafikslag (T, J, L, B, båt) och SL:s linjefärger, med skärmläsartext.",
+      "registryDependencies": [
+        "https://navet-api.fly.dev/ui/shadcn/r/sl-tema.json"
+      ],
+      "files": [
+        {
+          "path": "registry/sl/linjebricka.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sl-linjebricka.tsx"
+        }
+      ]
+    }
+  ]
+}

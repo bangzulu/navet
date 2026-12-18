@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SL-prototyper</title>
+<meta name="description" content="Prototyper för trafikinformation i SL-stil, byggda på öppna data från Trafiklab och OpenStreetMap.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../v1/sl-stil.css">
+<style>
+  .projekt{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:var(--s-4)}
+  .projekt>li{display:flex;flex-direction:column;background:var(--card);border-radius:var(--r);overflow:hidden;position:relative;border:var(--kant) solid transparent}
+  .projekt>li:hover{border-color:var(--link)}
+  .projekt>li:focus-within{border-color:var(--focus)}
+  .projekt img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;border-bottom:1px solid var(--line);background:var(--section)}
+  .projekt .text{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-3) var(--s-3) var(--s-4);flex:1}
+  .projekt h2{margin:0;font-size:calc(var(--fs-xs) * var(--skala-rubrik));line-height:var(--lh-xs)}
+  .projekt h2 a{color:var(--text);text-decoration:none}
+  .projekt h2 a::after{content:"";position:absolute;inset:0}
+  .projekt h2 a:focus-visible{outline:none}
+  .projekt p{margin:0}
+  .projekt .adress{color:var(--muted);font-size:var(--fs-small);margin-top:auto;overflow-wrap:anywhere}
+  .projekt .extra{position:relative;z-index:1;font-size:var(--fs-small)}
+  .hero{background:var(--header);color:var(--header-ink);padding-block:var(--s-6) var(--s-7)}
+  .hero h1{margin-bottom:var(--s-2)}
+  .hero p{margin:0}
+  main{padding-block:var(--s-6) var(--s-8)}
+</style>
+</head>
+<body>
+<a class="sl-hoppa" href="#innehall">Till innehållet</a>
+<div class="sl-topbar"><div class="sl-in"><span>Prototyper · inte SL:s officiella tjänster</span></div></div>
+<header class="hero"><div class="sl-in">
+  <h1>SL-prototyper</h1>
+  <p class="sl-ingress">Idéer för trafikinformation i SL-stil, byggda på öppna data från Trafiklab och OpenStreetMap. Alla hämtar data från navet.</p>
+</div></header>
+
+<main id="innehall" class="sl-in">
+  <ul class="projekt">
+    <li>
+      <img src="bilder/resesok.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="https://resesok.fly.dev/">Resesök</a></h2>
+        <p>Reseplanerare på OpenTripPlanner som ser ut som SL:s resesök. Beskriver byten med hiss, rulltrappa och uppgång, och har stegfria resor.</p>
+        <p class="adress">resesok.fly.dev · startar vid besök, första sökningen tar upp till en minut</p>
+      </div>
+    </li>
+    <li>
+      <img src="bilder/tabellen.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="https://tabellen.fly.dev/">Läget i kollektivtrafiken</a></h2>
+        <p>Fordon i trafik enligt realtid jämfört med tidtabellen, per trafikslag och linje. Har en bussöversikt för trafikreportrar.</p>
+        <p class="adress">tabellen.fly.dev</p>
+      </div>
+    </li>
+    <li>
+      <img src="bilder/sparkarta.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="https://bangzulu.github.io/sparkarta/">Spårtrafikkartan</a></h2>
+        <p>SL:s spårtrafikkarta som webbkarta: zooma, markera en linje och se tågen röra sig i realtid, med störningar på kartan.</p>
+        <p class="adress">bangzulu.github.io/sparkarta</p>
+      </div>
+    </li>
+    <li>
+      <img src="bilder/tidtabell.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="https://bangzulu.github.io/tidtabell/">Tidtabeller</a></h2>
+        <p>Linje- och hållplatstidtabeller från SL:s öppna GTFS-data, i samma stil som SL:s tryckta tidtabeller och med tabeller som fungerar med skärmläsare.</p>
+        <p class="adress">bangzulu.github.io/tidtabell</p>
+      </div>
+    </li>
+    <li>
+      <img src="bilder/platsuppslag.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="https://platsuppslag.fly.dev/">Platsuppslag</a></h2>
+        <p>Testbänk för sökfältet: hållplatser, adresser och platser i hela länet. Samma sökning finns i navet för alla prototyper.</p>
+        <p class="adress">platsuppslag.fly.dev</p>
+      </div>
+    </li>
+    <li>
+      <img src="bilder/navet-ui.jpg" alt="" loading="lazy" width="1280" height="800">
+      <div class="text">
+        <h2><a href="../v1/">Navet: SL-stil och komponenter</a></h2>
+        <p>Den gemensamma stilen och webbkomponenterna som prototyperna använder: färger, linjebrickor, ikoner, platsuppslag, störningar och karta.</p>
+        <p class="extra"><a href="/status">Navets status</a> (kvot, realtid, störningar)</p>
+      </div>
+    </li>
+  </ul>
+</main>
+<footer class="sl-sidfot"><div class="sl-in">Data: SL/Samtrafiken via Trafiklab (CC0), © OpenStreetMap-bidragsgivare.</div></footer>
+</body>
+</html>

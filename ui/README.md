@@ -48,3 +48,20 @@ Kopian används bara om navet-api inte svarar. Den uppdateras vid nästa deploy 
 - `v1` ändras bara bakåtkompatibelt: nya tokens, klasser, ikoner och komponenter är ok. Inget tas bort eller byter betydelse.
 - Brytande ändring blir `v2/` bredvid. `v1` ligger kvar.
 - `VERSION` i `komponenter.js` räknas upp vid varje ändring (1.0.0 → 1.1.0 för nytt, 1.0.1 för rättelser).
+
+## shadcn/ui (React-projekt)
+
+För nya projekt med React och Tailwind finns SL-stilen som ett shadcn-register. Färgerna byggs från `v1/sl-stil.css`
+(`node ui/shadcn/bygg.mjs`), så det finns fortfarande bara ett ställe att ändra.
+
+```sh
+npx shadcn@latest init -b radix -p nova
+npx shadcn@latest add https://navet-api.fly.dev/ui/shadcn/r/sl-tema.json          # SL-tema, ljust och mörkt (.dark)
+npx shadcn@latest add https://navet-api.fly.dev/ui/shadcn/r/sl-linjebricka.json   # <Linjebricka id="metro:14" />
+```
+
+- Temat sätter shadcn:s variabler (`primary` = SL:s knappfärg, `ring` = fokusfärg …) och lägger till SL:s tokens som
+  Tailwind-färger: `bg-tb-rod`, `text-link`, `border-varning`, `bg-alert-bg` …
+- Typsnitt: Instrument Sans från npm (`@fontsource-variable/instrument-sans`), SL Gothic först om den finns.
+- shadcn kopierar in filerna i projektet. Ändras SL-stilen här: kör `add` igen med `-o` för att skriva över.
+- Prototyperna utan ramverk (resesöket, tabellen …) använder `v1/` direkt, inte shadcn.
