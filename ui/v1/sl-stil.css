@@ -111,14 +111,14 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--text);font:var(--vikt-text) var(--fs-body)/var(--lh-body) var(--font)}
 strong,b,h1,h2,h3,h4,legend,label,th{font-weight:var(--vikt-fet)}
-h1,h2,h3,h4{font-family:var(--font-display);margin:0 0 var(--s-3)}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0 0 var(--s-3);text-wrap:balance}
 h1,.sl-h1{font-size:calc(var(--fs-l) * var(--skala-rubrik));line-height:var(--lh-l)}
 h2,.sl-h2{font-size:calc(var(--fs-m) * var(--skala-rubrik));line-height:var(--lh-m)}
 h3,.sl-h3{font-size:calc(var(--fs-s) * var(--skala-rubrik));line-height:var(--lh-s)}
 h4,.sl-h4{font-size:calc(var(--fs-xs) * var(--skala-rubrik));line-height:var(--lh-xs)}
 .sl-ingress{font-size:calc(var(--fs-ingress) * var(--skala-text));line-height:var(--lh-ingress);max-width:var(--brodtext)}
 .sl-brodtext{max-width:var(--brodtext)}
-p{margin:0 0 var(--s-3)}
+p{margin:0 0 var(--s-3);text-wrap:pretty}
 a{color:var(--link)}
 a:hover{text-decoration-thickness:2px}
 button,input,select,textarea{font:inherit;color:inherit}
