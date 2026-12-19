@@ -16,6 +16,7 @@ https://github.com/bangzulu/navet/releases/latest/download/<fil>
 |---|---|
 | `meta.json` | byggtid, referensdag, GTFS-version, antal och kontrollsumma per fil |
 | `gtfs.zip` | SL:s GTFS Regional (statisk) som den hämtades från Trafiklab – för OTP och egna byggen |
+| `ul-gtfs.zip`, `ul-gtfs.datum` | UL:s (Uppsala län) GTFS Regional, hämtas en gång per vecka – för resor till Uppsala, Knivsta och Arlanda i OTP |
 | `lines.json` | linjer (`metro:13`, `ferry:13@2071` för andra företag än SL) med namn, alias, variant (27S → 27) och per `direction_id` körmönster med stopområden, andel turer och shape |
 | `stops.json` | stopområden (trafikslag, linjer, avgångar på referensdagen, lägen) och hållplatslägen (läge, linjer) |
 | `trips.json` | tur → linje och `direction_id`: `{linjer: [id…], turer: {trip_id: [linjeindex, direction_id]}}` (för realtid, där SL bara anger trip_id) |
@@ -77,7 +78,7 @@ Byggprinciperna finns i [PRINCIPER.md](PRINCIPER.md).
 
 - [typeahead](https://github.com/bangzulu/typeahead) – `gtfs.zip`
 - [tidtabell](https://github.com/bangzulu/tidtabell) – `gtfs.zip`, `sl_sites.json`, `sl_stop_points.json`, `places.json`
-- [otp](https://github.com/bangzulu/otp) – `gtfs.zip` till den nattliga grafen; realtid och platsuppslag via navet-api
+- [otp](https://github.com/bangzulu/otp) – `gtfs.zip` och `ul-gtfs.zip` till den nattliga grafen; realtid och platsuppslag via navet-api
 - [tabellen](https://github.com/bangzulu/tabellen) – `gtfs.zip`; realtid via navet-api
 - [sparkarta](https://github.com/bangzulu/sparkarta) – `gtfs.zip`; realtid via navet-api
 

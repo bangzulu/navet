@@ -69,6 +69,27 @@ jobs:
 
       # SL:s siter och stoppunkter (öppna, ingen nyckel) och platsuppslagets platser.
       # Svarar en källa inte används filen från förra releasen.
+      - name: Hämta UL:s GTFS (högst en gång per vecka)
+        # UL (Uppsala län) behövs för resor till Uppsala, Knivsta och Arlanda. Hämtas veckovis så att
+        # Bronze-kvoten räcker (50 hämtningar/månad: SL dagligen + UL veckovis ≈ 35).
+        env:
+          NYCKEL: ${{ secrets.STATIC }}
+        run: |
+          mkdir -p ut
+          if gh release download -p ul-gtfs.zip -p ul-gtfs.datum -D work/ul --clobber 2>/dev/null \
+             && [ "$(( ( $(date +%s) - $(date -d "$(cat work/ul/ul-gtfs.datum)" +%s) ) / 86400 ))" -lt 7 ]; then
+            echo "Återanvänder ul-gtfs.zip från $(cat work/ul/ul-gtfs.datum)"
+          else
+            mkdir -p work/ul
+            if curl -fsS --retry 3 --compressed -o work/ul/ul-gtfs.zip "https://opendata.samtrafiken.se/gtfs/ul/ul.zip?key=${NYCKEL}"; then
+              date -u +%F > work/ul/ul-gtfs.datum
+              echo "Hämtade UL från Trafiklab"
+            else
+              echo "::warning::UL:s GTFS kunde inte hämtas"
+            fi
+          fi
+          [ -s work/ul/ul-gtfs.zip ] && unzip -tq work/ul/ul-gtfs.zip && cp work/ul/ul-gtfs.zip work/ul/ul-gtfs.datum ut/ || true
+
       - name: Hämta siter, stoppunkter och platser
         run: |
           mkdir -p ut
