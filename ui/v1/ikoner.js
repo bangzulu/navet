@@ -21,6 +21,11 @@ export const IKONER = {
   rullstol: s(`<circle cx="10" cy="4" r="2" fill="currentColor"/><path d="M10 7v6h6l2 6M10 10h5" ${linje}/><path d="M7.5 11.5a5 5 0 1 0 7 6" ${linje}/>`),
   // Meddelanden
   storning: s(`<path d="M12 3 2 21h20z" fill="var(--varning)" stroke="var(--varning-ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 10v5M12 17.6v.1" stroke="var(--varning-ink)" stroke-width="2.2" stroke-linecap="round"/>`),
+  // Platser: min position, hem, arbete, sparad plats
+  minplats: s(`<circle cx="12" cy="12" r="4" ${linje}/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" ${linje}/>`),
+  hem: s(`<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20" ${linje}/>`),
+  kontor: s(`<path d="M5 21V4h10v17M15 9h4v12M3 21h18M8 7.5h1M11 7.5h1M8 11h1M11 11h1M8 14.5h1M11 14.5h1M10 21v-3" ${linje}/>`),
+  stjarna: s(`<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" ${linje}/>`),
   info: s(`<rect x="3" y="3" width="18" height="18" rx="3" fill="currentColor"/><path d="M12 10.5v6M12 7.2v.1" stroke="var(--page)" stroke-width="2.4" stroke-linecap="round"/>`),
   // Gränssnitt
   ner: s(`<path d="m6 9 6 6 6-6" ${linje}/>`),

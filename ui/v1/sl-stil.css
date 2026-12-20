@@ -238,6 +238,9 @@ sl-linjebricka,sl-ikon{display:inline-flex;vertical-align:middle}
 .sl-ta li.ingen{color:var(--muted);cursor:default}
 .sl-ta li.rubrik{min-height:32px;font-size:12.5px;font-weight:var(--vikt-fet);text-transform:uppercase;letter-spacing:.04em}
 .sl-ta .nm{flex:1}
+.sl-ta .egen-ikon{display:grid;place-items:center;width:28px;height:28px;flex:none;color:var(--link)}
+.sl-ta li[aria-selected=true] .egen-ikon{color:inherit}
+.sl-ta .egen-ikon svg{width:22px;height:22px}
 .sl-ta mark{background:none;color:inherit;font-weight:var(--vikt-fet)}
 .sl-ta .hint{font-weight:var(--vikt-text)}
 .sl-ta .tagg{font-size:12px;font-weight:var(--vikt-fet);border:1px solid currentColor;border-radius:var(--r);padding:0 6px;opacity:.85;white-space:nowrap}

@@ -11,7 +11,7 @@ Exempelsida med allt: **https://navet-api.fly.dev/ui/v1/**
 | `v1/komponenter.js` | definierar `<sl-ikon>`, `<sl-linjebricka>`, `<sl-platsuppslag>`, `<sl-storning>`, `<sl-avgang>`, `<sl-karta>` och exporterar allt nedan |
 | `v1/linjer.js` | `linjeInfo()`, `linjebrickaHtml()`, `trafikslagHtml()`, `farg()` (token → färg för Leaflet), `arMorkt()` |
 | `v1/ikoner.js` | `ikon(namn)` och `IKONER`: trafikslag, hiss, rulltrappa, trappa, uppgång, gång, rullstol, störning, info, pilar m.m. |
-| `v1/platsuppslag.js` | `Platsuppslag` (combobox mot `/v1/places`) och `<sl-platsuppslag>` |
+| `v1/platsuppslag.js` | `Platsuppslag` (combobox mot `/v1/places`) och `<sl-platsuppslag>`. Valfritt `minPlats: true` (första förslaget hämtar positionen med GPS) och `sparade: () => [{namn, lat, lon, label, ikon}]` (Hem/Jobb m.fl. under Min plats; ikonerna `hem`, `kontor`, `stjarna`) |
 
 ## Använda
 

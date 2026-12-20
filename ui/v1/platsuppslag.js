@@ -5,7 +5,10 @@
 //   const fran = new Platsuppslag(document.getElementById('f-from'), { id: 'from', onChange: v => … });
 //   await fran.resolve();   // {name, label, lat, lon, type, modes} eller null
 //
-// eller som element: <sl-platsuppslag id="fran" etikett="Från" typer="stop,address,poi"></sl-platsuppslag>
+// Valfritt: minPlats: true ger "Min plats" som första förslag (hämtar positionen med GPS), och
+// sparade: () => [{namn, lat, lon, label, ikon: "hem"|"kontor"|"stjarna"}] lägger användarens sparade platser direkt under.
+//
+// eller som element: <sl-platsuppslag id="fran" etikett="Från" typer="stop,address,poi" min-plats></sl-platsuppslag>
 // (händelsen "sl-val" har platsen i event.detail).
 import { trafikslagHtml } from './linjer.js';
 import { ikon } from './ikoner.js';
@@ -62,8 +65,9 @@ const wake = api => warm ??= fetch(`${api}/health`, { cache: "no-store" }).catch
 
 export class Platsuppslag {
   /** @param {HTMLElement} field  .field-elementet (med <label for=id>) som komponenten läggs i */
-  constructor(field, { id, api = NAVET, typer = null, placeholder = "", onChange = () => {} }) {
+  constructor(field, { id, api = NAVET, typer = null, placeholder = "", onChange = () => {}, minPlats = false, sparade = null }) {
     this.api = api.replace(/\/$/, ""); this.typer = typer; this.onChange = onChange;
+    this.minPlats = minPlats; this.sparade = sparade;
     this.items = []; this.active = -1; this.value = null; this.ctrl = null; this.timer = null; this.seq = 0;
     this.street = null;   // vald gata {id, name, hint}: markören står efter gatunamnet så att man kan skriva husnummer
     const wrap = document.createElement("div");
@@ -153,11 +157,24 @@ export class Platsuppslag {
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
+  /** Min plats och sparade platser, filtrerade på det man skrivit (tom fråga = alla). */
+  egna(q = "") {
+    const f = s => [...s].map(fold).join("");
+    const m = f(q.trim());
+    const ok = namn => !m || f(namn).split(/\s+/).some(w => w.startsWith(m)) || f(namn).startsWith(m);
+    const out = [];
+    if (this.minPlats && navigator.geolocation && ok("Min plats position")) out.push({ type: "gps", name: "Min plats", ikon: "minplats", _grupp: "" });
+    let sp = [];
+    try { sp = (this.sparade?.() || []).filter(x => x && ok(x.namn)); } catch { sp = []; }
+    for (const x of sp) out.push({ type: "sparad", name: x.namn, hint: x.label && x.label !== x.namn ? x.label : "", lat: x.lat, lon: x.lon, ikon: x.ikon || "stjarna", _grupp: "Mina platser" });
+    return out;
+  }
+
   showRecent() {
-    const items = recent();
+    const items = [...this.egna(), ...recent().map(r => ({ ...r, _grupp: "Senaste" }))];
     if (!items.length) return;
     this.items = items; this.active = -1; this.recentMode = true;
-    this.render("", null, "Senaste");
+    this.render("");
   }
 
   async search() {
@@ -171,7 +188,8 @@ export class Platsuppslag {
     this.waitTimer = setTimeout(() => { if (seq === this.seq) { this.items = []; this.render(q, "Söker …"); } }, 250);
     this.coldTimer = setTimeout(() => { if (seq === this.seq) { this.items = []; this.render(q, "Startar platsuppslaget, det tar några sekunder …"); } }, 1500);
     try {
-      const items = this.rankStreet(await this.fetch(q));
+      const egna = this.street ? [] : this.egna(q);
+      const items = [...egna, ...this.rankStreet(await this.fetch(q))];
       clearTimeout(this.waitTimer); clearTimeout(this.coldTimer);
       if (seq !== this.seq || q !== this.query()) return;
       this.items = items; this.active = items.length ? 0 : -1;
@@ -183,11 +201,20 @@ export class Platsuppslag {
   }
 
   render(q, msg, heading) {
+    let grupp = null;
+    const rubrik = r => {   // gruppens rubrik före dess första förslag (Mina platser, Senaste)
+      const g = r._grupp ?? null;
+      if (g === grupp) return "";
+      grupp = g;
+      return g ? `<li class="ingen rubrik" aria-hidden="true">${esc(g)}</li>` : "";
+    };
+    const egen = r => r.type === "gps" || r.type === "sparad";
     this.lb.innerHTML = (heading && this.items.length ? `<li class="ingen rubrik" aria-hidden="true">${esc(heading)}</li>` : "") + (this.items.length
-      ? this.items.map((r, i) => `<li role="option" id="${this.input.id}-o${i}" data-i="${i}" aria-selected="${i === this.active}">
+      ? this.items.map((r, i) => `${rubrik(r)}<li role="option" id="${this.input.id}-o${i}" data-i="${i}" aria-selected="${i === this.active}"${egen(r) ? ` class="egen"` : ""}>
+          ${egen(r) ? `<span class="sl-ikon egen-ikon">${ikon(r.ikon)}</span>` : ""}
           <span class="nm">${highlight(r.name, q)}${r.hint ? ` <span class="hint">(${esc(r.hint)})</span>` : ""}</span>
-          <span class="slag" aria-hidden="true">${r.type === "stop" ? modeIcons(r.modes, r.nearbyModes) : `<span class="tagg">${esc(typeTag(r))}</span>`}</span>
-          <span class="sl-sr">, ${r.type === "stop" ? (r.modes || []).map(m => MODE_LONG[m]).join(", ") : esc(typeTag(r))}</span></li>`).join("")
+          ${egen(r) ? `<span class="sl-sr">${r.type === "gps" ? ", använder din position" : ", sparad plats"}</span>` : `<span class="slag" aria-hidden="true">${r.type === "stop" ? modeIcons(r.modes, r.nearbyModes) : `<span class="tagg">${esc(typeTag(r))}</span>`}</span>
+          <span class="sl-sr">, ${r.type === "stop" ? (r.modes || []).map(m => MODE_LONG[m]).join(", ") : esc(typeTag(r))}</span>`}</li>`).join("")
       : `<li class="ingen" aria-disabled="true">${esc(msg || "Inga träffar")}</li>`);
     this.lb.hidden = false;
     this.input.setAttribute("aria-expanded", "true");
@@ -218,7 +245,30 @@ export class Platsuppslag {
     this.input.setAttribute("aria-expanded", "false"); this.input.removeAttribute("aria-activedescendant");
   }
 
+  /** Min plats: hämta positionen (GPS) och sätt den som värde. */
+  minPosition() {
+    this.close();
+    this.input.value = "Hämtar din position …"; this.updateClear();
+    this.live.textContent = "Hämtar din position";
+    navigator.geolocation.getCurrentPosition(pos => {
+      this.set({ name: "Min plats", label: "Min plats", type: "gps",
+        lat: +pos.coords.latitude.toFixed(6), lon: +pos.coords.longitude.toFixed(6), acc: pos.coords.accuracy });
+      this.live.textContent = "Min plats vald";
+    }, e => {
+      this.set(null);
+      this.live.textContent = e.code === 1 ? "Du behöver tillåta platsåtkomst för att använda Min plats." : "Positionen kunde inte hämtas.";
+      this.input.placeholder = this.live.textContent;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+
   choose(r) {
+    if (r.type === "gps") { this.minPosition(); return; }
+    if (r.type === "sparad") {
+      this.set({ name: r.name, label: r.name, lat: r.lat, lon: r.lon, type: "sparad", modes: [] });
+      this.close();
+      if (document.activeElement === this.input) this.input.select();
+      return;
+    }
     remember({ id: r.id, name: r.name, hint: r.hint, type: r.type, modes: r.modes || [], nearbyModes: r.nearbyModes || [], category: r.category, lat: r.lat, lon: r.lon });
     this.set({ name: r.name, label: labelOf(r), lat: r.lat, lon: r.lon, type: r.type, modes: r.modes || [] });
     this.close();
@@ -260,7 +310,7 @@ export class SlPlatsuppslag extends HTMLElement {
     this.classList.add("sl-falt");
     this.innerHTML = `<label for="${id}">${esc(this.getAttribute("etikett") || "Sök plats")}</label>`;
     this.falt = new Platsuppslag(this, {
-      id, api: this.getAttribute("api") || NAVET, typer: this.getAttribute("typer"),
+      id, api: this.getAttribute("api") || NAVET, typer: this.getAttribute("typer"), minPlats: this.hasAttribute("min-plats"),
       placeholder: this.getAttribute("platshallare") || "",
       onChange: v => this.dispatchEvent(new CustomEvent("sl-val", { detail: v, bubbles: true })),
     });
