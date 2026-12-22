@@ -77,7 +77,11 @@ const avkoda = buf => RT.FeedMessage.toObject(RT.FeedMessage.decode(buf), { long
 const floden = Object.fromEntries([['TripUpdates', 30], ['VehiclePositions', 30], ['ServiceAlerts', 120]].map(([namn, s]) =>
   [namn, new Flode({ namn, url: RT_URL + namn + '.pb', nyckel: NYCKEL, minIntervall: +process.env[`RT_${namn.toUpperCase()}_S`] || s, vakt, katalog: join(DATA, 'rt'), avkoda })]));
 
-let snapshotCache = { nyckel: '', data: null };
+// Snapshot byggs om bara när något flöde eller releasen är ny; JSON och gzip sparas för samma nyckel
+// så att många klienter (SSE och vanliga anrop) inte serialiserar och komprimerar samma data om och om igen.
+let snapshotCache = { nyckel: '', data: null, json: null, gz: null };
+const snapshotJson = () => snapshotCache.json ??= JSON.stringify(snapshotCache.data);
+const snapshotGz = () => snapshotCache.gz ??= gzipSync(snapshotJson());
 async function snapshot() {
   await Promise.all([floden.VehiclePositions.hamta(), floden.TripUpdates.hamta()]);
   const vp = floden.VehiclePositions, tu = floden.TripUpdates;
@@ -104,7 +108,7 @@ async function snapshot() {
     },
     fordon,
   };
-  snapshotCache = { nyckel, data };
+  snapshotCache = { nyckel, data, json: null, gz: null };
   return data;
 }
 
@@ -113,9 +117,9 @@ const sse = new Set();
 setInterval(async () => {
   if (!sse.size) return;
   try {
-    const d = await snapshot();
+    await snapshot();
     const id = snapshotCache.nyckel;
-    for (const k of sse) if (k.senast !== id) { k.senast = id; k.res.write(`event: snapshot\nid: ${id}\ndata: ${JSON.stringify(d)}\n\n`); }
+    for (const k of sse) if (k.senast !== id) { k.senast = id; k.res.write(`event: snapshot\nid: ${id}\ndata: ${snapshotJson()}\n\n`); }
     for (const k of sse) k.res.write(': ping\n\n');
   } catch (e) { logg('sse', e.message); }
 }, 15000).unref();
@@ -197,13 +201,18 @@ const server = http.createServer(async (req, res) => {
         'cache-control': 'no-store', 'x-hamtad': new Date(hamtad).toISOString(), 'x-alder': String(Math.round((Date.now() - hamtad) / 1000)),
       });
     }
-    if (p === '/v1/rt/snapshot') return svara(req, res, 200, await snapshot(), undefined, { 'cache-control': 'no-store' });
+    if (p === '/v1/rt/snapshot') {
+      await snapshot();
+      const gz = /gzip/.test(req.headers['accept-encoding'] || '');
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'accept-encoding', ...CORS, ...(gz ? { 'content-encoding': 'gzip' } : {}) });
+      return res.end(gz ? snapshotGz() : snapshotJson());
+    }
     if (p === '/v1/rt/stream') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', ...CORS });
       const k = { res, senast: null };
       sse.add(k);
       req.on('close', () => sse.delete(k));
-      snapshot().then(d => { k.senast = snapshotCache.nyckel; res.write(`event: snapshot\nid: ${k.senast}\ndata: ${JSON.stringify(d)}\n\n`); }).catch(() => {});
+      snapshot().then(() => { k.senast = snapshotCache.nyckel; res.write(`event: snapshot\nid: ${k.senast}\ndata: ${snapshotJson()}\n\n`); }).catch(() => {});
       return;
     }
     if (p === '/v1/alerts') {

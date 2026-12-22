@@ -92,7 +92,7 @@ export class Flode {
     if (this.pagar) return this.pagar;
     this.forsok = Date.now();
     this.pagar = this._hamta()
-      .catch(e => { if (!e.kvot) this.fel = e.message; else this.fel = this.fel || null; this.kvotStopp = !!e.kvot; })
+      .catch(e => { if (!e.kvot) this.fel = e.message; this.kvotStopp = !!e.kvot; })   // kvotstopp är inget fel: gammal data gäller
       .finally(() => { this.pagar = null; });
     return this.pagar;
   }

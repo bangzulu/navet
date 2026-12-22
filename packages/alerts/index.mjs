@@ -114,8 +114,11 @@ export class Storningar {
     const { data, hamtad } = await this.hamta();
     if (!data) return { tillganglig: false, hamtad: hamtad ? new Date(hamtad).toISOString() : null, storningar: [] };
     const nu = Math.round(Date.now() / 1000);
-    let ut = data.map(d => normalisera(d, nu, linjeIds)).filter(Boolean)
-      .filter(s => !(s.fran && s.fran > nu) && !(s.till && s.till < nu));
+    // Normaliseringen (regex över alla meddelanden) görs en gång per hämtning, inte per anrop.
+    // "akut" beror på klockan men ändras bara på timmar, så det räcker att räkna om den vid ny hämtning.
+    if (this._norm?.hamtad !== hamtad || this._norm.linjeIds !== linjeIds)
+      this._norm = { hamtad, linjeIds, lista: data.map(d => normalisera(d, nu, linjeIds)).filter(Boolean) };
+    let ut = this._norm.lista.filter(s => !(s.fran && s.fran > nu) && !(s.till && s.till < nu));
     if (linje) { const L = new Set(linje); ut = ut.filter(s => s.linjer.some(l => L.has(l.id))); }
     if (trafikslag) { const T = new Set(trafikslag); ut = ut.filter(s => s.trafikslag.some(t => T.has(t))); }
     if (stopomraden) { const S = new Set(stopomraden); ut = ut.filter(s => s.stopomraden.some(o => S.has(o.id))); }
