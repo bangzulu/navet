@@ -4,7 +4,8 @@
 //   GET /v1/rt/snapshot                                                   fordon (avkodade) + antal turer
 //   GET /v1/rt/stream                                                     SSE: snapshot när ny data finns
 //   GET /v1/alerts?linje=metro:14&trafikslag=metro&site=9192&stopomrade=…&kategori=trafik
-//   GET /v1/places?q=…&types=stop,poi,address,extra,line   (alias /api/places, samma svar som platsuppslag.fly.dev)
+//   GET /v1/places?q=…&types=stop,poi,address,extra,line   (alias /api/places, samma svar som platsuppslag.fly.dev; debug=1 ger alla fält)
+//   GET /platsuppslag/                                                    platsuppslagets testbänk (ui/platsuppslag/)
 //   GET /v1/data/<fil>                                                    datareleasens filer (lines.json …)
 //   GET /ui/v1/<fil>                                                      gemensamt UI (sl-stil.css, komponenter.js …)
 //   GET /status, /health
@@ -153,7 +154,7 @@ const lista = v => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : null);
 
 // Gemensamt UI: filerna i ui/ (ingår i imagen). Kort cache så att en ändring når alla prototyper inom några minuter.
 const UI_TYP = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8',
-  '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+  '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const uiCache = new Map();
 function uiFil(p) {
   if (p === '/ui' || p === '/ui/') return { flytta: '/ui/v1/' };
@@ -179,6 +180,11 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (p !== '/health') senastAnrop = Date.now();
   try {
+    // Testbänkens testfall underhålls i typeahead-repot och hämtas hit med platsdatan (packages/places)
+    if (p === '/ui/platsuppslag/tests.txt') {
+      try { return svara(req, res, 200, readFileSync(join(DATA, 'platser', 'tests.txt')), 'text/plain; charset=utf-8', { 'cache-control': 'no-cache' }); }
+      catch { return svara(req, res, 404, { fel: 'testfallen är inte hämtade ännu' }); }
+    }
     if (p === '/ui' || p.startsWith('/ui/')) {
       const f = uiFil(p);
       if (!f) return svara(req, res, 404, { fel: 'finns inte' });
@@ -239,7 +245,10 @@ const server = http.createServer(async (req, res) => {
         'content-encoding': 'gzip', 'cache-control': 'public, max-age=900', ...CORS });
       return res.end(gz);
     }
-    if (p === '/health' || p === '/api/health') return svara(req, res, 200, { ok: true });
+    if (p === '/health') return svara(req, res, 200, { ok: true });
+    // /api/health som platsuppslag.fly.dev gav: antal platser och datans ålder (testbänken visar dem)
+    if (p === '/api/health') return platser ? svara(req, res, 200, { ok: true, ...platser.index.counts, ...platser.meta }, undefined, { 'cache-control': 'no-store' })
+      : svara(req, res, 503, { fel: 'platsuppslaget laddas' });
     if (p === '/status') return svara(req, res, 200, {
       upptid_s: Math.round((Date.now() - start) / 1000),
       kvot: vakt.status(),
@@ -252,6 +261,8 @@ const server = http.createServer(async (req, res) => {
       nyckel: !!NYCKEL,
     }, undefined, { 'cache-control': 'no-store' });
     // Webbläsare som öppnar roten får landningssidan med alla prototyper
+    // Platsuppslagets testbänk (tidigare platsuppslag.fly.dev)
+    if (p === '/platsuppslag' || p === '/platsuppslag/') { res.writeHead(302, { location: '/ui/platsuppslag/' + url.search, ...CORS }); return res.end(); }
     if ((p === '/' && /text\/html/.test(req.headers.accept || '')) || p === '/projekt' || p === '/projekt/') {
       res.writeHead(302, { location: '/ui/projekt/', ...CORS }); return res.end();
     }

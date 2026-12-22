@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 export const TYPEAHEAD_RAW = 'https://raw.githubusercontent.com/bangzulu/typeahead/main/web/';
-export const FILER = ['places.json', 'pois.json', 'streets.json', 'pois_tillval.json', 'aliases.json', 'meta.json'];
+export const FILER = ['places.json', 'pois.json', 'streets.json', 'pois_tillval.json', 'aliases.json', 'meta.json', 'tests.txt'];   // tests.txt: testbänkens fall
 const TYPER = new Set(['stop', 'poi', 'address', 'extra', 'line']);
 const SLAG_NAMN = { metro: 'Tunnelbana', train: 'Pendeltåg', tram: 'Spårväg', bus: 'Buss', ferry: 'Båt', other: 'Linje' };
 
@@ -77,6 +77,13 @@ export class Platsuppslag {
       types: platsTyper.length ? { stop: platsTyper.includes('stop'), poi: platsTyper.includes('poi'), address: platsTyper.includes('address'), extra: platsTyper.includes('extra') } : this.standard.types,
     };
     const t = performance.now();
+    // debug=1: sökmotorns alla fält (poängfördelning m.m.), som testbänken visar. Bara platser, inga linjer.
+    if (params.get('debug') === '1') {
+      this.index.setOpts(opts);
+      const raw = this.index.search(q, limit);
+      this.index.setOpts(this.standard);
+      return { query: q, took_ms: Math.round((performance.now() - t) * 100) / 100, results: raw };
+    }
     let res = [];
     if (!typer.length || platsTyper.length) {
       this.index.setOpts(opts);

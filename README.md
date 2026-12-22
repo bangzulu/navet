@@ -49,7 +49,7 @@ anropa direkt från en webbsida.
 | `GET /v1/rt/snapshot` | fordon (avkodade, med navets linje-id) och antal turer/inställda |
 | `GET /v1/rt/stream` | Server-Sent Events: ett `snapshot` varje gång ny data finns |
 | `GET /v1/alerts?linje=metro:14&trafikslag=metro&site=9192&stopomrade=…&kategori=trafik` | störningar från SL Deviations: kategori (trafik/tillganglighet/info), akut, enskild avgång, linjer och stopområden med navets id |
-| `GET /v1/places?q=…&types=stop,poi,address,extra,line` | platsuppslaget (samma svar som platsuppslag.fly.dev/api/places) plus linjer. `/api/places` fungerar också |
+| `GET /v1/places?q=…&types=stop,poi,address,extra,line` | platsuppslaget plus linjer (samma svar som tidigare platsuppslag.fly.dev/api/places; `debug=1` ger alla fält). `/api/places` fungerar också. Testbänken: `/platsuppslag/` |
 | `GET /v1/data/<fil>` | datareleasens filer, t.ex. `lines.json` (komprimerade, cache 15 min) |
 | `GET /ui/v1/<fil>` | gemensamt UI: `sl-stil.css`, `komponenter.js` m.fl. (cache 5 min). Se [ui/README.md](ui/README.md) |
 | `GET /status` | kvot, flödenas ålder, störningar, platser, release |
