@@ -40,8 +40,9 @@ mkdirSync(DATA, { recursive: true });
 const start = Date.now();
 // Stängs av efter IDLE_MIN minuter utan anrop (Flys hälsokontroll räknas inte). Fly startar maskinen igen vid nästa anrop.
 const IDLE_MIN = +(process.env.IDLE_MIN || 0);
-// Startad utan besök (t.ex. av bevakningarnas väckning): stäng av efter ~10 min i stället för IDLE_MIN
-let senastAnrop = Date.now() - Math.max(0, IDLE_MIN - 10) * 60000;
+// Startad utan besök (t.ex. av bevakningarnas väckning var 10:e minut): stäng av efter 1–2 min i stället för IDLE_MIN,
+// annars blir navet vaket nästan hela dygnet. Riktiga anrop och aktiva bevakningar håller det uppe som vanligt.
+let senastAnrop = Date.now() - Math.max(0, IDLE_MIN - 1) * 60000;
 const logg = (...a) => console.log(new Date().toISOString(), ...a);
 
 // --- Datareleasen ----------------------------------------------------------------------------
