@@ -8,6 +8,10 @@
 //   GET /platsuppslag/                                                    platsuppslagets testbänk (ui/platsuppslag/)
 //   GET /v1/data/<fil>                                                    datareleasens filer (lines.json …)
 //   GET /ui/v1/<fil>                                                      gemensamt UI (sl-stil.css, komponenter.js …)
+//   POST /v1/bevakningar                    linjebevakning (störningar till ntfy) → { id, nyckel, … }
+//   GET|PUT|DELETE /v1/bevakningar/<id>     med huvudet x-nyckel
+//   POST /v1/bevakningar/testa { ntfy }      provavisering
+//   GET /v1/bevakningar/kontroll            väcker navet och kontrollerar (GitHub Actions var 10:e minut, räknas inte som besök)
 //   GET /status, /health
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
@@ -19,6 +23,7 @@ import { createRequire } from 'node:module';
 import { Kvotvakt, Flode } from '../../packages/realtime/index.mjs';
 import { Storningar } from '../../packages/alerts/index.mjs';
 import { Platsuppslag, hamtaData } from '../../packages/places/index.mjs';
+import { Bevakningar } from '../../packages/bevakning/index.mjs';
 
 const require = createRequire(import.meta.url);
 const { transit_realtime: RT } = require('gtfs-realtime-bindings');
@@ -35,7 +40,8 @@ mkdirSync(DATA, { recursive: true });
 const start = Date.now();
 // Stängs av efter IDLE_MIN minuter utan anrop (Flys hälsokontroll räknas inte). Fly startar maskinen igen vid nästa anrop.
 const IDLE_MIN = +(process.env.IDLE_MIN || 0);
-let senastAnrop = Date.now();
+// Startad utan besök (t.ex. av bevakningarnas väckning): stäng av efter ~10 min i stället för IDLE_MIN
+let senastAnrop = Date.now() - Math.max(0, IDLE_MIN - 10) * 60000;
 const logg = (...a) => console.log(new Date().toISOString(), ...a);
 
 // --- Datareleasen ----------------------------------------------------------------------------
@@ -139,6 +145,23 @@ async function laddaPlatser() {
   } catch (e) { logg('platser: kunde inte bygga index', e.message); }
 }
 
+// --- Linjebevakningar (ntfy) ---------------------------------------------------------------
+// Sparas på volymen. Medan någon bevakning är aktiv (restiden, och 30 min före) kontrolleras de varje minut
+// och navet stängs inte av; annars väcker GitHub Actions navet var 10:e minut (/v1/bevakningar/kontroll).
+const bevakningar = new Bevakningar({ fil: join(DATA, 'bevakningar.json'), logg });
+const hamtaTrafik = () => storningar.lista({ kategori: ['trafik'], linjeIds: release.linjeIds });
+let kontrollPagar = null;
+const kontrollera = () => kontrollPagar ??= bevakningar.kontrollera(hamtaTrafik)
+  .catch(e => { logg('bevakningar', e.message); return { fel: e.message }; }).finally(() => { kontrollPagar = null; });
+setInterval(() => { if (bevakningar.aktiv()) kontrollera(); }, 60000).unref();
+
+async function lasJson(req, max = 64 * 1024) {
+  let n = 0; const delar = [];
+  for await (const d of req) { n += d.length; if (n > max) throw Object.assign(new Error('för stort'), { status: 413 }); delar.push(d); }
+  try { return JSON.parse(Buffer.concat(delar).toString('utf8') || '{}'); }
+  catch { throw Object.assign(new Error('ogiltig JSON'), { status: 400 }); }
+}
+
 // --- HTTP ------------------------------------------------------------------------------------
 const CORS = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-hamtad, x-alder' };
 const gzCache = new Map();
@@ -178,7 +201,7 @@ function uiFilLas(rel) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
-  if (p !== '/health') senastAnrop = Date.now();
+  if (p !== '/health' && p !== '/v1/bevakningar/kontroll') senastAnrop = Date.now();
   try {
     // Testbänkens testfall underhålls i typeahead-repot och hämtas hit med platsdatan (packages/places)
     if (p === '/ui/platsuppslag/tests.txt') {
@@ -196,7 +219,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === 'HEAD' ? undefined : gz ? f.gz : f.buf);
     }
     if (p !== '/health' && p !== '/api/health') await releaseKlar;
-    if (req.method === 'OPTIONS') { res.writeHead(204, { ...CORS, 'access-control-allow-headers': '*' }); return res.end(); }
+    if (req.method === 'OPTIONS') { res.writeHead(204, { ...CORS, 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' }); return res.end(); }
 
     const m = p.match(/^\/v1\/rt\/(TripUpdates|VehiclePositions|ServiceAlerts)\.pb$/);
     if (m) {
@@ -231,6 +254,19 @@ const server = http.createServer(async (req, res) => {
       });
       return svara(req, res, 200, d, undefined, { 'cache-control': 'no-store' });
     }
+    if (p === '/v1/bevakningar/kontroll') {
+      if (bevakningar.aktiv()) await kontrollera();
+      return svara(req, res, 200, bevakningar.status(), undefined, { 'cache-control': 'no-store' });
+    }
+    if (p === '/v1/bevakningar/testa' && req.method === 'POST') return svara(req, res, ...(await bevakningar.testa(await lasJson(req))));
+    if (p === '/v1/bevakningar' && req.method === 'POST') return svara(req, res, ...bevakningar.skapa(await lasJson(req)));
+    const bv = p.match(/^\/v1\/bevakningar\/([\w-]{4,20})$/);
+    if (bv) {
+      const nyckel = req.headers['x-nyckel'] || '';
+      if (req.method === 'GET') return svara(req, res, ...bevakningar.hamta(bv[1], nyckel), undefined, { 'cache-control': 'no-store' });
+      if (req.method === 'PUT') return svara(req, res, ...bevakningar.andra(bv[1], nyckel, await lasJson(req)));
+      if (req.method === 'DELETE') return svara(req, res, ...bevakningar.taBort(bv[1], nyckel));
+    }
     if (p === '/v1/places' || p === '/api/places') {
       if (!platser) return svara(req, res, 503, { fel: 'platsuppslaget laddas' });
       return svara(req, res, 200, platser.sok(url.searchParams), undefined, { 'cache-control': 'no-store' });
@@ -254,6 +290,7 @@ const server = http.createServer(async (req, res) => {
       kvot: vakt.status(),
       floden: Object.fromEntries(Object.entries(floden).map(([k, f]) => [k, f.status()])),
       storningar: storningar.status(),
+      bevakningar: bevakningar.status(),
       platser: platser?.status() || null,
       release: release.meta ? { byggd: release.meta.byggd, gtfs: release.meta.gtfs?.version, referensdag: release.meta.referensdag } : null,
       sse_klienter: sse.size,
@@ -269,6 +306,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/') return svara(req, res, 200, { tjanst: 'navet-api', dokumentation: 'https://github.com/bangzulu/navet#navet-api' });
     return svara(req, res, 404, { fel: 'finns inte' });
   } catch (e) {
+    if (e.status) { if (!res.headersSent) svara(req, res, e.status, { fel: e.message }); return; }
     logg('fel', p, e.stack || e.message);
     if (!res.headersSent) svara(req, res, 500, { fel: 'internt fel' });
   }
@@ -279,7 +317,7 @@ const releaseKlar = hamtaRelease().catch(e => logg('release', e.message));
 server.listen(PORT, () => logg(`navet-api på :${PORT}, nyckel ${NYCKEL ? 'finns' : 'saknas'}`));
 laddaPlatser();
 if (IDLE_MIN) setInterval(() => {
-  if (sse.size || Date.now() - senastAnrop < IDLE_MIN * 60000) return;
+  if (sse.size || bevakningar.aktiv() || Date.now() - senastAnrop < IDLE_MIN * 60000) return;   // vaken under bevakade restider
   logg(`inga anrop på ${IDLE_MIN} min, stänger av (Fly startar igen vid nästa anrop)`);
   server.close(); process.exit(0);
 }, 60000).unref();

@@ -1,6 +1,6 @@
 // Platsuppslag: typeaheadens sökmotor (bangzulu/typeahead, web/search.js) med dess data, plus linjer ur lines.json.
 // Svaret har samma format som platsuppslag.fly.dev/api/places, så klienter kan byta adress rakt av.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -12,9 +12,13 @@ const SLAG_NAMN = { metro: 'Tunnelbana', train: 'Pendeltåg', tram: 'Spårväg',
 
 const fold = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-// Hämtar typeaheadens datafiler till katalogen (behåller gamla om hämtningen misslyckas).
+// Hämtar typeaheadens datafiler till katalogen (behåller gamla om hämtningen misslyckas). Hämtade de senaste
+// FARSK_H timmarna: hämtas inte igen (navet väcks ofta av bevakningarna, och datan ändras en gång per natt).
+const FARSK_H = 3;
 export async function hamtaData(katalog) {
   mkdirSync(katalog, { recursive: true });
+  const farsk = f => { try { return Date.now() - statSync(join(katalog, f)).mtimeMs < FARSK_H * 3600e3; } catch { return false; } };
+  if (FILER.every(farsk)) return;
   for (const f of FILER) {
     try {
       const r = await fetch(TYPEAHEAD_RAW + f, { signal: AbortSignal.timeout(60000) });

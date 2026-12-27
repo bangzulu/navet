@@ -1,0 +1,22 @@
+# Linjebevakningar (packages/bevakning): väcker navet-api var 10:e minut kl ca 05–24 svensk tid. Är någon bevakning
+# aktiv (restiden, och 30 min före) håller navet sig sedan vaket och kontrollerar varje minut; annars stänger det av
+# sig efter ett par minuter. GitHubs schema kan bli försenat några minuter, därför väcks navet 30 min före restiden.
+# Obs: GitHub stänger av schemalagda körningar i ett repo som inte haft någon aktivitet på 60 dagar.
+name: Bevakningar
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 3-22 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: bevakning
+
+jobs:
+  vack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Väck navet och kontrollera bevakningarna
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 120 https://navet-api.fly.dev/v1/bevakningar/kontroll

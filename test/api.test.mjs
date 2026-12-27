@@ -45,3 +45,15 @@ test('störningar: kategori, rubrik, akut och linjer', () => {
   const enskild = normalisera({ ...d, message_variants: [{ language: 'sv', header: 'Försenad avgång', details: 'Tåget från Käppala kl 15:38 mot Ropsten är försenat.' }] }, nu);
   assert.equal(enskild.enskild_avgang, true);
 });
+
+test('störningar: förseningar för en enda avgång utan "kl"', () => {
+  const nu = Math.round(Date.parse('2026-12-27T12:00:00Z') / 1000);
+  const d = { deviation_case_id: 9, publish: { from: '2026-12-27T12:30:00+01:00' }, priority: { importance_level: 5 },
+    message_variants: [{ language: 'sv', header: 'Förseningar upp till 10 minuter för buss linje 181 från Farsta strand 13:31 mot Skarpnäcks gård på grund av framkomlighetsproblem', details: '' }],
+    scope: { lines: [{ id: 181, designation: '181', transport_mode: 'BUS' }] } };
+  assert.equal(normalisera(d, nu).enskild_avgang, true);
+  const avg = { ...d, message_variants: [{ language: 'sv', header: 'Avgången från Moa Martinsons torg kl 13:29 till Kastellholmsbron är cirka 8 minuter försenad pga tekniskt fel', details: '' }] };
+  assert.equal(normalisera(avg, nu).enskild_avgang, true);
+  const hel = { ...d, message_variants: [{ language: 'sv', header: 'Signalfel vid Slussen', details: 'Förseningar på hela linjen.' }] };
+  assert.equal(normalisera(hel, nu).enskild_avgang, false);
+});

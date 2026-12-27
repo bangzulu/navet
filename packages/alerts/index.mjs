@@ -2,7 +2,7 @@
 // Klassningen är porterad från tabellen (fp/alerts.py, fp/deviations.py):
 //  - kategori: trafik | tillganglighet (hissar, entréer) | info (skyltar, utrop, trygghet, halka …)
 //  - akut: kort giltighet (≤ 12 h) eller utan slut och nyligen publicerad (≤ 6 h); annars planerad
-//  - enskild_avgang: meddelandet gäller en enda avgång ("Försenad avgång … från X kl 15:38 mot Y")
+//  - enskild_avgang: meddelandet gäller en enda avgång ("Försenad avgång … från X kl 15:38 mot Y", "Förseningar … från X 13:31 mot Y")
 //  - interna rubriker ("Unv-Kår", "… RP", korta) ersätts med beskrivningens första mening
 
 const URL_ = 'https://deviations.integration.sl.se/v1/messages';
@@ -13,8 +13,8 @@ const ACCESS_RE = /(^|[^\p{L}])(hiss|rulltrapp|entré|uppgång|utgång|trapp|ram
 const INFO_RE = /(^|[^\p{L}])(skylt|högtalar|utrop|informationssystem|display|trygghet|otrygg|halka|hala plattformar|halt på)/iu;
 const TRAFFIC_RE = /inställ|försen|ersätt|stopp|trafik|fel\b|växelfel|signalfel|spårfel|vagnfel|vagnbrist|en vagn|kortare tåg|extrainsatt|stannar inte|stannar ej|vänder|byte|byt till|glesare|färre|tätare|olycka|obehörig|polis|sjukdomsfall|strömavbrott|broöppning|omled|indrag|kör inte|går inte|längre restid|ny avgångstid|avstängt mellan|ingen trafik/i;
 const INTERNAL_HEADER_RE = /(\bRP\)?\s*$|^Stn\.?\s*medd)/i;
-const SINGLE_DEP_HEAD_RE = /^(försenad|inställd|ändrad|extra)\S*\s+(avgång|tur)\b/i;
-const SINGLE_DEP_RE = /\bfrån\s+[^.,]+?\s+kl\.?\s*\d{1,2}[:.]\d{2}\s+mot\s+[^.,]+/i;
+const SINGLE_DEP_HEAD_RE = /^((försenad|inställd|ändrad|extra)\S*\s+(avgång|tur)|avgången|turen)\b/i;
+const SINGLE_DEP_RE = /\bfrån\s+[^.,]+?\s+(?:kl\.?\s*)?\d{1,2}[:.]\d{2}\s+(?:mot|till)\s+[^.,]+/i;   // \"från X (kl) 13:31 mot Y\"
 const LAGE = { METRO: 'metro', TRAIN: 'train', TRAM: 'tram', BUS: 'bus', SHIP: 'ferry', FERRY: 'ferry' };
 
 const epoch = s => { const t = s ? Date.parse(s) : NaN; return Number.isFinite(t) ? Math.round(t / 1000) : null; };
@@ -74,7 +74,7 @@ export function normalisera(d, nu, linjeIds = null) {
     rubrik, text,
     kategori: kategori({ rubrik: r0, text: t0, anlaggning, viktighet }),
     akut: arAkut(fran, till, nu),
-    enskild_avgang: SINGLE_DEP_HEAD_RE.test(r0) || SINGLE_DEP_RE.test(t0),
+    enskild_avgang: SINGLE_DEP_HEAD_RE.test(r0) || SINGLE_DEP_RE.test(r0) || SINGLE_DEP_RE.test(t0),
     fran, till,
     prioritet: d.priority || {},
     trafikslag: [...trafikslag],

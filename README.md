@@ -52,7 +52,10 @@ anropa direkt från en webbsida.
 | `GET /v1/places?q=…&types=stop,poi,address,extra,line` | platsuppslaget plus linjer (samma svar som tidigare platsuppslag.fly.dev/api/places; `debug=1` ger alla fält). `/api/places` fungerar också. Testbänken: `/platsuppslag/` |
 | `GET /v1/data/<fil>` | datareleasens filer, t.ex. `lines.json` (komprimerade, cache 15 min) |
 | `GET /ui/v1/<fil>` | gemensamt UI: `sl-stil.css`, `komponenter.js` m.fl. (cache 5 min). Se [ui/README.md](ui/README.md) |
-| `GET /status` | kvot, flödenas ålder, störningar, platser, release |
+| `POST /v1/bevakningar` | linjebevakning: trafikhindrande störningar på valda linjer och sträckor, valda dagar och tider, till ntfy. Svarar med `id` och `nyckel` |
+| `GET`/`PUT`/`DELETE /v1/bevakningar/<id>` | läs, ändra eller ta bort (huvudet `x-nyckel`). `POST /v1/bevakningar/testa` skickar en provavisering |
+| `GET /v1/bevakningar/kontroll` | väcker navet och kontrollerar bevakningarna (`.github/workflows/bevakning.yml`, var 10:e minut) |
+| `GET /status` | kvot, flödenas ålder, störningar, bevakningar, platser, release |
 
 **Kvotvakten:** realtid hämtas bara när någon frågar, högst var 30:e sekund (ServiceAlerts var 120:e). Varje hämtning
 kostar en pollett ur en hink som fylls med 29 500 per månad och rymmer 1 000, så det blir tätt när någon tittar men

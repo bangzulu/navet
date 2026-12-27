@@ -5,7 +5,7 @@ Läs `PRINCIPER.md` först, sedan `PLAN.md` (faser och läge). Svara Oskar kort,
 ## Vad som finns
 - `packages/gtfs/` – läser uppackad GTFS strömmande (ingen extra npm-modul).
 - `data-build/` – nattligt bygge. `node data-build/bygg.mjs <gtfs-mapp> <ut-mapp>` skriver datareleasens filer.
-- `services/api/` – navet-api (Node, inga ramverk) med `packages/realtime`, `packages/alerts`, `packages/places`. Deployas av `.github/workflows/api.yml` till Fly (`navet-api`), som också röktestar live och skriver resultatet som annotations.
+- `services/api/` – navet-api (Node, inga ramverk) med `packages/realtime`, `packages/alerts`, `packages/places` och `packages/bevakning` (linjebevakningar till ntfy, sparas på volymen; `bevakning.yml` väcker navet var 10:e minut och navet håller sig vaket under bevakade restider). Deployas av `.github/workflows/api.yml` till Fly (`navet-api`), som också röktestar live och skriver resultatet som annotations.
 - `ui/v1/` – gemensamt UI (SL-stil, ikoner, webbkomponenter), serveras av navet-api på `/ui/v1/`. Se `ui/README.md`.
 - `.github/workflows/data.yml` – hämtar GTFS (högst 1 gång/dygn), bygger, röktestar och publicerar release `data-ÅÅÅÅ-MM-DD`, markerad som latest.
 
