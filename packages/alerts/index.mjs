@@ -103,7 +103,7 @@ export class Storningar {
     if (nu - this.forsok >= MIN_INTERVALL_S * 1000 && !this.pagar) {
       this.forsok = nu;
       this.pagar = this._hamta();
-      if (!this.data) await this.pagar;
+      if (!this.data || nu - this.hamtad > FOR_GAMMAL_S * 1000) await this.pagar;   // gammal data efter tyst period: vänta in ny
     }
     const fresh = this.data && nu - this.hamtad <= FOR_GAMMAL_S * 1000;
     return { data: fresh ? this.data : null, hamtad: this.hamtad };

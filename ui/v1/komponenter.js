@@ -106,7 +106,7 @@ export function laddaLeaflet() {
 /** Kartbakgrund: CARTO Positron/Dark Matter med nyckel, annars OSM färgad i CSS (.karta-ljus/.karta-mork). */
 export function kartbakgrund(L, { cartoNyckel = '', morkt = arMorkt() } = {}) {
   if (cartoNyckel) return L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${morkt ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoNyckel)}`,
-    { maxZoom: 19, className: morkt ? 'karta-mork carto' : '', attribution: '© OpenStreetMap contributors, © CARTO' });
+    { maxZoom: 19, maxNativeZoom: 18, className: morkt ? 'karta-mork carto' : '', attribution: '© OpenStreetMap contributors, © CARTO' });
   return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     { maxZoom: 19, className: morkt ? 'karta-mork' : 'karta-ljus', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
 }
